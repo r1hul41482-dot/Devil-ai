@@ -490,7 +490,7 @@ class BrainAgent(
                             steps.add("$x / $r = ${x / r}")
                             x /= r
                         }
-                        else -> return x
+                        else -> return@parseTerm x
                     }
                 }
             }
