@@ -490,9 +490,10 @@ class BrainAgent(
                             steps.add("$x / $r = ${x / r}")
                             x /= r
                         }
-                        else -> return@parseTerm x
+                        else -> break
                     }
                 }
+                return x
             }
             parseExpression = {
                 var x = parseTerm()
@@ -508,9 +509,10 @@ class BrainAgent(
                             steps.add("$x - $r = ${x - r}")
                             x -= r
                         }
-                        else -> return@parseExpression x
+                        else -> break
                     }
                 }
+                x
             }
             nextChar()
             val result = parseExpression()
