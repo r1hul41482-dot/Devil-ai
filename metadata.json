@@ -1,0 +1,6 @@
+{
+  "name": "Ruqaiya Pro V23",
+  "description": "Boss Rubel's voice-first AI companion featuring Devil Brain memory, offline Sobel Sketch Studio, Website Forge, Full Agent control, and Attack & Defense Lab.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
