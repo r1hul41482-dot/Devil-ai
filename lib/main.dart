@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'services/devil_store.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/home_screen.dart';
@@ -40,7 +41,8 @@ class DevilShell extends StatefulWidget {
 
 class _DevilShellState extends State<DevilShell> {
   int _index = 1;
-  bool _loggedIn = false;
+  bool _loggedIn = true;
+  @override void initState(){ super.initState(); SharedPreferences.getInstance().then((p){ if(mounted) setState(()=>_loggedIn=p.getBool('loggedIn')??false); }); }
 
   final _pages = const [
     HomeScreen(),
@@ -53,7 +55,7 @@ class _DevilShellState extends State<DevilShell> {
   @override
   Widget build(BuildContext context) {
     if (!_loggedIn) {
-      return WelcomeScreen(onLogin: () => setState(() => _loggedIn = true));
+      return WelcomeScreen(onLogin: () async { final p=await SharedPreferences.getInstance(); await p.setBool('loggedIn',true); setState(()=>_loggedIn=true); });
     }
     return Scaffold(
       body: _pages[_index],

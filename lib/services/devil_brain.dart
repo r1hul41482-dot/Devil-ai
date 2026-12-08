@@ -17,7 +17,8 @@ class DevilBrain {
     // Online with 503 Fallback
     final models = ['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.6-flash','gemini-2.5-flash-lite'];
     if (!models.contains(model)) models.insert(0, model);
-    for (int attempt = 0; attempt < 3; attempt++) {
+    String lastErr='';
+    for (int attempt = 0; attempt < 2; attempt++) {
       for (final m in models) {
         try {
           final url = Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$apiKey');
@@ -26,11 +27,11 @@ class DevilBrain {
             final j = jsonDecode(res.body);
             return j['candidates'][0]['content']['parts'][0]['text'] ?? 'Bollam to boss, bujhlam.';
           }
-          if (res.statusCode == 503) continue;
+          lastErr='$m -> ${res.statusCode}: ${res.body.length>180?res.body.substring(0,180):res.body}'; if(res.statusCode==400||res.statusCode==403) return 'Boss API error: $lastErr'; continue;
         } catch (_) { continue; }
       }
       await Future.delayed(const Duration(seconds: 3));
     }
-    return 'Server busy ache $name, ektu por abar try koro.';
+    return 'Boss API fail. Last error: $lastErr';
   }
 }
