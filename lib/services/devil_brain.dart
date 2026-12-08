@@ -15,7 +15,7 @@ class DevilBrain {
     if (apiKey.isEmpty) return 'Boss, ami DEVIL. Offline mode e achi. API Key dile aro smart hobo. Bol boss, ki korbo?';
 
     // Online with 503 Fallback
-    final models = ['gemini-2.0-flash','gemini-1.5-flash','gemini-1.5-pro','gemini-2.0-flash-lite'];
+    final models = ['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.6-flash','gemini-2.5-flash-lite'];
     if (!models.contains(model)) models.insert(0, model);
     for (int attempt = 0; attempt < 3; attempt++) {
       for (final m in models) {

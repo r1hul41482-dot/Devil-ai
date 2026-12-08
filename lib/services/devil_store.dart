@@ -7,7 +7,7 @@ class DevilStore extends ChangeNotifier {
   String memory = '';
   String apiKey = '';
   String detectedProvider = 'None';
-  String selectedModel = 'gemini-2.0-flash';
+  String selectedModel = 'gemini-3.8-flash';
   String voice = 'Kore';
   bool autoConversation = true;
   bool autoSwitchModel = true;
@@ -26,12 +26,12 @@ class DevilStore extends ChangeNotifier {
     if (detectedProvider == 'Groq') return ['llama-3.3-70b-versatile','mixtral-8x7b'];
     if (detectedProvider == 'DeepSeek') return ['deepseek-chat','deepseek-reasoner'];
     if (detectedProvider == 'Mistral') return ['mistral-large','mistral-medium'];
-    return ['gemini-2.0-flash','gemini-1.5-flash','gemini-1.5-pro','gemini-2.0-flash-lite'];
+    return ['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.6-flash','gemini-2.5-flash-lite'];
   }
 
   void detectProvider(String key) {
     apiKey = key.trim();
-    if (apiKey.startsWith('AIza')) detectedProvider = 'Gemini';
+    if (apiKey.startsWith('AIza') || apiKey.startsWith('AQ.')) detectedProvider = 'Gemini';
     else if (apiKey.startsWith('sk-proj-') || (apiKey.startsWith('sk-') && apiKey.length > 40)) detectedProvider = 'OpenAI';
     else if (apiKey.startsWith('sk-ant-')) detectedProvider = 'Claude';
     else if (apiKey.startsWith('gsk_')) detectedProvider = 'Groq';
