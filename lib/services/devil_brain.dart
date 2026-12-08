@@ -10,7 +10,7 @@ class DevilBrain {
     if (lower.contains('youtube')) return 'Hoise boss, YouTube khule disi [APP: YOUTUBE OPENED]';
     if (lower.contains('instagram')) return 'Instagram khulbo boss?';
     if (lower.contains('battery')) return '68% ache boss, 2 ghonta cholbe';
-    if (lower.contains('hi') || lower.contains('hello') || lower.contains('hey devil')) return 'Hi $name, bolo ki korbo? Ami DEVIL, tor phone er vitorei achi.';
+    if (lower=='hi' || lower.startsWith('hi ') || lower.contains('hello') || lower.contains('hey devil')) return 'Hi $name, bolo ki korbo? Ami DEVIL, tor phone er vitorei achi.';
     if (lower.contains('kosto') || lower.contains('bok')) return 'Kosto lagse boss, kintu thik ache. Ektu chup thaki.';
     if (apiKey.isEmpty) return 'Boss, ami DEVIL. Offline mode e achi. API Key dile aro smart hobo. Bol boss, ki korbo?';
 
@@ -28,7 +28,7 @@ class DevilBrain {
             return j['candidates'][0]['content']['parts'][0]['text'] ?? 'Bollam to boss, bujhlam.';
           }
           lastErr='$m -> ${res.statusCode}: ${res.body.length>180?res.body.substring(0,180):res.body}'; if(res.statusCode==400||res.statusCode==403) return 'Boss API error: $lastErr'; continue;
-        } catch (_) { continue; }
+        } catch (e) { lastErr='$m exception: $e'; continue; }
       }
       await Future.delayed(const Duration(seconds: 3));
     }
