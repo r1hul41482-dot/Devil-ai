@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'services/devil_store.dart';
 import 'screens/welcome_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/chat_screen.dart';
+import 'screens/work_kaj_screen.dart';
+import 'screens/future_screen.dart';
+import 'screens/setting_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const DevilApp());
 }
 
@@ -9,14 +17,61 @@ class DevilApp extends StatelessWidget {
   const DevilApp({super.key});
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'DEVIL',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(useMaterial3: true).copyWith(
-        scaffoldBackgroundColor: Colors.black,
-        colorScheme: const ColorScheme.dark(primary: Colors.redAccent),
+    return ChangeNotifierProvider(
+      create: (_) => DevilStore(),
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Devil',
+        theme: ThemeData.dark().copyWith(
+          scaffoldBackgroundColor: Colors.black,
+          useMaterial3: true,
+        ),
+        home: const DevilShell(),
       ),
-      home: const WelcomeScreen(),
+    );
+  }
+}
+
+class DevilShell extends StatefulWidget {
+  const DevilShell({super.key});
+  @override
+  State<DevilShell> createState() => _DevilShellState();
+}
+
+class _DevilShellState extends State<DevilShell> {
+  int _index = 1;
+  bool _loggedIn = false;
+
+  final _pages = const [
+    HomeScreen(),
+    ChatScreen(),
+    WorkKajScreen(),
+    FutureScreen(),
+    SettingScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loggedIn) {
+      return WelcomeScreen(onLogin: () => setState(() => _loggedIn = true));
+    }
+    return Scaffold(
+      body: _pages[_index],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _index,
+        onTap: (i) => setState(() => _index = i),
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: Colors.black,
+        selectedItemColor: Colors.redAccent,
+        unselectedItemColor: Colors.white54,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'HOME'),
+          BottomNavigationBarItem(icon: Icon(Icons.chat), label: 'CHAT'),
+          BottomNavigationBarItem(icon: Icon(Icons.work), label: 'WORK'),
+          BottomNavigationBarItem(icon: Icon(Icons.visibility), label: 'FUTURE'),
+          BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'SETTING'),
+        ],
+      ),
     );
   }
 }
