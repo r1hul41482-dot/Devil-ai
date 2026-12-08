@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/devil_store.dart';
 import '../services/devil_brain.dart';
-import 'package:flutter_tts/flutter_tts.dart';
+import '../services/devil_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 class HomeScreen extends StatefulWidget { const HomeScreen({super.key}); @override State<HomeScreen> createState() => _HomeScreenState(); }
@@ -11,7 +11,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   String lastText = '';
   bool listening = false;
   final stt = SpeechToText();
-  final tts = FlutterTts();
+  final tts = DevilTts();
   late AnimationController _c;
   @override void initState(){ super.initState(); _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..repeat(reverse: true); }
   @override void dispose(){ _c.dispose(); super.dispose(); }

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/devil_store.dart';
 import '../services/devil_brain.dart';
-import 'package:flutter_tts/flutter_tts.dart';
+import '../services/devil_tts.dart';
 class ChatScreen extends StatefulWidget { const ChatScreen({super.key}); @override State<ChatScreen> createState()=>_ChatScreenState(); }
 class _ChatScreenState extends State<ChatScreen> {
-  final _ctrl = TextEditingController(); final List<String> msgs = ['Boss, ami DEVIL. Ami app e na, tor phone er vitorei achi. Bol boss, ki korbo?']; bool busy=false; final tts=FlutterTts();
+  final _ctrl = TextEditingController(); final List<String> msgs = ['Boss, ami DEVIL. Ami app e na, tor phone er vitorei achi. Bol boss, ki korbo?']; bool busy=false; final tts=DevilTts();
   Future<void> send() async { final t=_ctrl.text.trim(); if(t.isEmpty||busy) return; _ctrl.clear(); setState(()=> msgs.add('YOU: $t')); setState(()=> busy=true); final s=context.read<DevilStore>(); final ans=await DevilBrain.reply(t, s.apiKey, s.selectedModel, s.memory, s.firstName); setState(()=> msgs.add('DEVIL: $ans')); setState(()=> busy=false); try{await tts.speak(ans);}catch(_){} }
   @override Widget build(BuildContext context){ return Scaffold(appBar: AppBar(title: const Text('Chat with Devil')), body: Column(children:[Expanded(child: ListView.builder(itemCount: msgs.length, itemBuilder: (_,i)=> Padding(padding: const EdgeInsets.all(10), child: Text(msgs[i])))), if(busy) const Padding(padding: EdgeInsets.all(8), child: Text('Thinking...')), Row(children:[Expanded(child: TextField(controller: _ctrl, decoration: const InputDecoration(hintText: 'Bol boss...', border: OutlineInputBorder()))), IconButton(onPressed: send, icon: const Icon(Icons.send, color: Colors.red))])])); }
 }
