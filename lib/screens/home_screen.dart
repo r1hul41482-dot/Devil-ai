@@ -20,8 +20,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     if (listening) { await stt.stop(); setState(()=> listening=false); return; }
     try {
       bool avail = await stt.initialize();
-      if (!avail) { setState(()=> status='Mic not available, type below'); return; }
-      setState(()=> listening=true, status='SUNTECI BOSS...');
+      if (!avail) { setState((){status='Mic not available; type below';}); return; }
+      setState((){listening=true; status='SUNTECI BOSS...';});
       stt.listen(onResult: (r) {
         lastText = r.recognizedWords;
         if (r.finalResult) { _autoSend(lastText); }
@@ -32,10 +32,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   Future<void> _autoSend(String text) async {
     if (text.trim().isEmpty) return;
-    setState(()=> listening=false, status='Thinking...');
+    setState((){listening=false; status='Thinking...';});
     final store = context.read<DevilStore>();
     final ans = await DevilBrain.reply(text, store.apiKey, store.selectedModel, store.memory, store.firstName);
-    setState(()=> status='Speaking...', lastText='$text\n\nDEVIL: $ans');
+    setState((){status='Speaking...'; lastText='$text\n\nDEVIL: $ans';});
     try { await tts.speak(ans); } catch(_){}
     await Future.delayed(const Duration(milliseconds: 800));
     if (!mounted) return;
