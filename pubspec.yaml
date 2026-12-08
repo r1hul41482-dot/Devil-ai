@@ -1,0 +1,27 @@
+name: devil
+description: DEVIL - Personal 2nd Brain AI
+publish_to: 'none'
+version: 1.0.0+1
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  http: ^1.2.2
+  shared_preferences: ^2.2.3
+  provider: ^6.1.2
+  permission_handler: ^11.3.1
+  flutter_tts: ^4.2.2
+  speech_to_text: ^7.0.0
+  image_picker: ^1.1.2
+  pdf: ^3.11.1
+  printing: ^5.13.4
+  path_provider: ^2.1.4
+  share_plus: ^8.0.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+flutter:
+  uses-material-design: true
