@@ -17,10 +17,18 @@ jobs:
           flutter-version: '3.27.1'
           channel: 'stable'
           cache: true
-      - name: Fix Android Project
+      - name: Fix Android Project - lib backup soho
         run: |
+          cp -r lib /tmp/lib_backup
+          cp pubspec.yaml /tmp/pubspec_backup.yaml
           rm -rf android
           flutter create . --org com.devil.app --project-name devil --platforms android --overwrite
+          rm -rf lib
+          cp -r /tmp/lib_backup lib
+          cp /tmp/pubspec_backup.yaml pubspec.yaml
+          echo "=== lib files ==="
+          ls -R lib
+          head -20 lib/main.dart
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
