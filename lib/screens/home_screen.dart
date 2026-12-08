@@ -3,14 +3,14 @@ import 'package:provider/provider.dart';
 import '../services/devil_store.dart';
 import '../services/devil_brain.dart';
 import '../services/devil_tts.dart';
-import 'package:speech_to_text/speech_to_text.dart';
+import '../services/devil_stt.dart';
 
 class HomeScreen extends StatefulWidget { const HomeScreen({super.key}); @override State<HomeScreen> createState() => _HomeScreenState(); }
 class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
   String status = 'Tap the mic to start';
   String lastText = '';
   bool listening = false;
-  final stt = SpeechToText();
+  final stt = DevilStt();
   final tts = DevilTts();
   late AnimationController _c;
   @override void initState(){ super.initState(); _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..repeat(reverse: true); }
