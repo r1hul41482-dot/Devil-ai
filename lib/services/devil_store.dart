@@ -30,7 +30,7 @@ class DevilStore extends ChangeNotifier {
   }
 
   void detectProvider(String key) {
-    apiKey = key.trim();
+    apiKey = key.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '');
     if (apiKey.startsWith('AIza') || apiKey.startsWith('AQ.')) detectedProvider = 'Gemini';
     else if (apiKey.startsWith('sk-proj-') || (apiKey.startsWith('sk-') && apiKey.length > 40)) detectedProvider = 'OpenAI';
     else if (apiKey.startsWith('sk-ant-')) detectedProvider = 'Claude';

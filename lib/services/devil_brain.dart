@@ -28,7 +28,7 @@ class DevilBrain {
             return j['candidates'][0]['content']['parts'][0]['text'] ?? 'Bollam to boss, bujhlam.';
           }
           lastErr='$m -> ${res.statusCode}: ${res.body.length>180?res.body.substring(0,180):res.body}'; if(res.statusCode==400||res.statusCode==403) return 'Boss API error: $lastErr'; continue;
-        } catch (e) { lastErr='$m exception: $e'; continue; }
+        } catch (e) { lastErr='$m exception: ${e.toString().replaceAll(apiKey,'KEY_HIDDEN')}'; continue; }
       }
       await Future.delayed(const Duration(seconds: 3));
     }
