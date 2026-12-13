@@ -1,0 +1,83 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="160dp"
+    android:viewportWidth="320"
+    android:viewportHeight="160">
+
+    <!-- Deep cosmic backdrop -->
+    <path android:pathData="M0,0 L320,0 L320,160 L0,160 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="160"
+                android:centerY="78"
+                android:gradientRadius="165"
+                android:startColor="#361B66"
+                android:centerColor="#1A1230"
+                android:endColor="#0B0814" />
+        </aapt:attr>
+    </path>
+
+    <!-- Soft violet-rose outer halo -->
+    <path android:pathData="M160,24 A56,56 0 1,1 159.9,24 Z"
+        android:fillColor="#227C3AED"
+        android:strokeWidth="1.2"
+        android:strokeColor="#55E8B4A0" />
+
+    <!-- Crescent moon emblem (Ruqaiya identity) -->
+    <path android:pathData="M118,32 C100,40 94,64 106,80 C116,94 136,96 150,86 C133,89 119,78 117,61 C115,49 121,38 131,32 C127,31 122,31 118,32 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="96"
+                android:startY="32"
+                android:endX="148"
+                android:endY="92"
+                android:startColor="#E8B4A0"
+                android:endColor="#7C3AED" />
+        </aapt:attr>
+    </path>
+
+    <!-- Stylized mascot silhouette placeholder (user can replace ruqaiya_banner file later) -->
+    <path android:pathData="M150,42 C136,44 128,58 130,78 C132,96 138,118 144,132 L198,132 C204,116 208,94 206,74 C204,52 188,38 168,38 C161,38 155,39 150,42 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="132"
+                android:startY="40"
+                android:endX="204"
+                android:endY="132"
+                android:startColor="#7C3AED"
+                android:endColor="#2A164F" />
+        </aapt:attr>
+    </path>
+
+    <!-- Shoulders / cloak -->
+    <path android:pathData="M124,158 C128,128 148,116 170,116 C192,116 212,128 216,158 Z"
+        android:fillColor="#1E1438"
+        android:strokeWidth="1.4"
+        android:strokeColor="#E8B4A0" />
+
+    <!-- Face -->
+    <path android:pathData="M150,64 C150,51 160,46 170,46 C180,46 190,52 190,66 C190,82 181,96 170,96 C159,96 150,82 150,64 Z"
+        android:fillColor="#FFE9DF" />
+
+    <!-- Violet glowing eyes -->
+    <path android:pathData="M158,68 A3.2,3.2 0 1,1 164.4,68 A3.2,3.2 0 1,1 158,68 Z"
+        android:fillColor="#7C3AED" />
+    <path android:pathData="M175,68 A3.2,3.2 0 1,1 181.4,68 A3.2,3.2 0 1,1 175,68 Z"
+        android:fillColor="#7C3AED" />
+
+    <!-- Rose-gold crown arc & stars -->
+    <path android:pathData="M144,54 C152,40 188,40 196,54"
+        android:fillColor="#00000000"
+        android:strokeWidth="2.5"
+        android:strokeColor="#E8B4A0"
+        android:strokeLineCap="round" />
+
+    <path android:pathData="M236,42 L238,48 L244,50 L238,52 L236,58 L234,52 L228,50 L234,48 Z"
+        android:fillColor="#E8B4A0" />
+    <path android:pathData="M82,102 L83.5,106 L88,107.5 L83.5,109 L82,113 L80.5,109 L76,107.5 L80.5,106 Z"
+        android:fillColor="#22D3EE" />
+</vector>
