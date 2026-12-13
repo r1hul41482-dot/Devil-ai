@@ -531,78 +531,54 @@ class VoiceAgent(private val context: Context) {
  * cleanly in all environments while automatically utilizing native Zipformer when present.
  */
 private class SherpaReflectionSession private constructor(
-    private val recognizerObj: Any,
-    private val streamObj: Any
+    private val recognizer: com.k2fsa.sherpa.onnx.OnlineRecognizer,
+    private val stream: com.k2fsa.sherpa.onnx.OnlineStream
 ) {
     fun acceptAndDecode(samples: ShortArray, count: Int, sampleRate: Int): Pair<Boolean, String> {
         return runCatching {
-            val floatSamples = FloatArray(count) { i -> samples[i] / 32768.0f }
-            streamObj.javaClass.getMethod(
-                "acceptWaveform",
-                FloatArray::class.java,
-                Int::class.javaPrimitiveType
-            ).invoke(streamObj, floatSamples, sampleRate)
-
-            val isReadyMethod = recognizerObj.javaClass.getMethod("isReady", streamObj.javaClass)
-            val decodeMethod = recognizerObj.javaClass.getMethod("decode", streamObj.javaClass)
-            while (isReadyMethod.invoke(recognizerObj, streamObj) == true) {
-                decodeMethod.invoke(recognizerObj, streamObj)
+            val floatSamples = FloatArray(count) { samples[it] / 32768.0f }
+            stream.acceptWaveform(floatSamples, sampleRate)
+            while (recognizer.isReady(stream)) {
+                recognizer.decode(stream)
             }
-            val resultObj = recognizerObj.javaClass.getMethod("getResult", streamObj.javaClass)
-                .invoke(recognizerObj, streamObj)
-            val text = resultObj?.javaClass?.getMethod("getText")?.invoke(resultObj) as? String ?: ""
-            val isEndpoint = recognizerObj.javaClass.getMethod("isEndpoint", streamObj.javaClass)
-                .invoke(recognizerObj, streamObj) as? Boolean ?: false
-            isEndpoint to text.trim()
+            val text = recognizer.getResult(stream).text.trim()
+            recognizer.isEndpoint(stream) to text
         }.getOrDefault(false to "")
     }
 
     fun reset() {
-        runCatching {
-            recognizerObj.javaClass.getMethod("reset", streamObj.javaClass)
-                .invoke(recognizerObj, streamObj)
-        }
+        runCatching { recognizer.reset(stream) }
     }
 
     fun release() {
-        runCatching { streamObj.javaClass.getMethod("release").invoke(streamObj) }
-        runCatching { recognizerObj.javaClass.getMethod("release").invoke(recognizerObj) }
+        runCatching { stream.release() }
+        runCatching { recognizer.release() }
     }
 
     companion object {
         fun createOrNull(spec: OfflineModelResolution.SherpaZipformer, sampleRate: Int): SherpaReflectionSession? {
             return runCatching {
-                val transducerCls = Class.forName("com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig")
-                val transducer = transducerCls.getDeclaredConstructor().newInstance().apply {
-                    javaClass.getMethod("setEncoder", String::class.java).invoke(this, spec.encoder.absolutePath)
-                    javaClass.getMethod("setDecoder", String::class.java).invoke(this, spec.decoder.absolutePath)
-                    javaClass.getMethod("setJoiner", String::class.java).invoke(this, spec.joiner.absolutePath)
-                }
-                val modelCfgCls = Class.forName("com.k2fsa.sherpa.onnx.OnlineModelConfig")
-                val modelCfg = modelCfgCls.getDeclaredConstructor().newInstance().apply {
-                    javaClass.getMethod("setTransducer", transducerCls).invoke(this, transducer)
-                    javaClass.getMethod("setTokens", String::class.java).invoke(this, spec.tokens.absolutePath)
-                    javaClass.getMethod("setNumThreads", Int::class.javaPrimitiveType).invoke(this, 2)
-                }
-                val featCfgCls = Class.forName("com.k2fsa.sherpa.onnx.FeatureConfig")
-                val featCfg = featCfgCls.getDeclaredConstructor().newInstance().apply {
-                    javaClass.getMethod("setSampleRate", Int::class.javaPrimitiveType).invoke(this, sampleRate)
-                    javaClass.getMethod("setFeatureDim", Int::class.javaPrimitiveType).invoke(this, 80)
-                }
-                val recCfgCls = Class.forName("com.k2fsa.sherpa.onnx.OnlineRecognizerConfig")
-                val recCfg = recCfgCls.getDeclaredConstructor().newInstance().apply {
-                    javaClass.getMethod("setModelConfig", modelCfgCls).invoke(this, modelCfg)
-                    javaClass.getMethod("setFeatConfig", featCfgCls).invoke(this, featCfg)
-                    javaClass.getMethod("setEnableEndpoint", Boolean::class.javaPrimitiveType).invoke(this, true)
-                }
-                val recCls = Class.forName("com.k2fsa.sherpa.onnx.OnlineRecognizer")
-                val recognizer = recCls.getDeclaredConstructor(
-                    android.content.res.AssetManager::class.java,
-                    recCfgCls
-                ).newInstance(null, recCfg)
-                val stream = recCls.getMethod("createStream", String::class.java).invoke(recognizer, "")
-                    ?: error("Stream null")
-                SherpaReflectionSession(recognizer, stream)
+                val config = com.k2fsa.sherpa.onnx.OnlineRecognizerConfig(
+                    featConfig = com.k2fsa.sherpa.onnx.FeatureConfig(
+                        sampleRate = sampleRate,
+                        featureDim = 80
+                    ),
+                    modelConfig = com.k2fsa.sherpa.onnx.OnlineModelConfig(
+                        transducer = com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig(
+                            encoder = spec.encoder.absolutePath,
+                            decoder = spec.decoder.absolutePath,
+                            joiner = spec.joiner.absolutePath
+                        ),
+                        tokens = spec.tokens.absolutePath,
+                        numThreads = 2,
+                        debug = false,
+                        provider = "cpu"
+                    ),
+                    enableEndpoint = true,
+                    decodingMethod = "greedy_search"
+                )
+                val recognizer = com.k2fsa.sherpa.onnx.OnlineRecognizer(null, config)
+                SherpaReflectionSession(recognizer, recognizer.createStream())
             }.getOrNull()
         }
     }

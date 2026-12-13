@@ -28,8 +28,8 @@ android {
         applicationId = "com.devil.ruqaiya"
         minSdk = 24
         targetSdk = 34
-        versionCode = 52
-        versionName = "5.2"
+        versionCode = 53
+        versionName = "5.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -99,6 +99,7 @@ dependencies {
 
     // Offline Voice Recognition (Vosk + JNA + optional Sherpa-ONNX AAR in app/libs)
     implementation("com.alphacephei:vosk-android:0.3.75")
+    implementation(fileTree("libs") { include("*.aar") })
     implementation("net.java.dev.jna:jna:5.14.0@aar")
 
     // Room (khata.db)

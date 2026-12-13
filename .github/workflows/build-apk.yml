@@ -35,7 +35,10 @@ jobs:
         run: |
           mkdir -p app/libs
           if [ -z "$(ls -A app/libs/*.aar 2>/dev/null)" ]; then
-            curl -fL "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.10.30/sherpa-onnx-1.10.30.aar" -o app/libs/sherpa-onnx-1.10.30.aar || true
+            curl -fL "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.10/sherpa-onnx-v1.12.10-android.tar.bz2" -o /tmp/sherpa.tar.bz2
+            tar -xjf /tmp/sherpa.tar.bz2 -C /tmp
+            find /tmp -name "*.aar" -exec cp {} app/libs/sherpa-onnx.aar \;
+            ls -lh app/libs
           fi
 
       - name: Build Debug APK (arm64-v8a)
