@@ -123,7 +123,7 @@ class WakeWordService : Service() {
         va.startOfflineWakeOrCommandLoop(
             continuousWakeMode = true,
             onTranscript = { heard ->
-                if (handlingCommand) return@startOfflineWakeOrCommandLoop
+                if (!handlingCommand) {
                 val lower = heard.lowercase()
                 val triggered = lower.contains("hey devil") ||
                     lower.contains("hey ruqaiya") ||
@@ -132,6 +132,7 @@ class WakeWordService : Service() {
 
                 if (triggered) {
                     onWakeWordDetected(heard)
+                }
                 }
             },
             onModelNotReady = { msg ->

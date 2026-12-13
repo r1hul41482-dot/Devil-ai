@@ -496,7 +496,8 @@ class BrainAgent(
             }
             parseExpression = {
                 var x = parseTerm()
-                while (true) {
+                var done = false
+                while (!done) {
                     when {
                         eat('+'.code) -> {
                             val r = parseTerm()
@@ -508,9 +509,10 @@ class BrainAgent(
                             steps.add("$x - $r = ${x - r}")
                             x -= r
                         }
-                        else -> return@parseExpression x
+                        else -> done = true
                     }
                 }
+                x
             }
             nextChar()
             val result = parseExpression()
