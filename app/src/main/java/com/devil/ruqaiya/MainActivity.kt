@@ -460,7 +460,7 @@ private fun RuqaiyaFiveItemBottomBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(RuqaiyaColors.CardGlass)
-            .border(1.dp, RuqaiyaColors.VioletToRoseBrush)
+            .border(1.dp, RuqaiyaColors.VioletToRoseBrush, RoundedCornerShape(0.dp))
             .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically

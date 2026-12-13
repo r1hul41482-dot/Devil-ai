@@ -89,7 +89,7 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(RuqaiyaColors.CardGlass)
-                .border(1.dp, RuqaiyaColors.VioletToRoseBrush)
+                .border(1.dp, RuqaiyaColors.VioletToRoseBrush, RoundedCornerShape(0.dp))
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
