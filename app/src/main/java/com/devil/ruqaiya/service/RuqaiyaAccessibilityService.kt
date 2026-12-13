@@ -115,7 +115,7 @@ class RuqaiyaAccessibilityService : AccessibilityService() {
         startActivity(launch)
 
         handler.postDelayed({
-            val root = rootInActiveWindow ?: return@post
+            val root = rootInActiveWindow ?: return@postDelayed
             val searchNode = findNodeByIdsOrDesc(
                 root,
                 listOf("com.whatsapp:id/menuitem_search", "com.whatsapp:id/search_icon", "Search")
@@ -127,7 +127,7 @@ class RuqaiyaAccessibilityService : AccessibilityService() {
                 searchNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             }
             handler.postDelayed({
-                val activeRoot = rootInActiveWindow ?: return@post
+                val activeRoot = rootInActiveWindow ?: return@postDelayed
                 val editNode = findEditableSafeNode(activeRoot)
                 if (editNode != null) {
                     val rect = android.graphics.Rect()
