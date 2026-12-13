@@ -28,8 +28,8 @@ android {
         applicationId = "com.devil.ruqaiya"
         minSdk = 24
         targetSdk = 34
-        versionCode = 51
-        versionName = "5.1"
+        versionCode = 52
+        versionName = "5.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

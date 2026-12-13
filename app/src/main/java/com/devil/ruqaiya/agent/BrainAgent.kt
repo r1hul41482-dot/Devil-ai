@@ -36,7 +36,7 @@ interface GeminiHttpsService {
     @POST("v1beta/models/{model}:generateContent")
     suspend fun generateContent(
         @Path("model") model: String,
-        @Query("key") apiKey: String,
+        @Header("x-goog-api-key") apiKey: String,
         @Body body: JsonObject
     ): JsonObject
 }
@@ -117,10 +117,10 @@ class BrainAgent(
         .create(HackerNewsService::class.java)
 
     private val geminiWhitelist = listOf(
-        "gemini-2.0-flash",
-        "gemini-2.5-flash",
-        "gemini-2.0-flash-lite",
-        "gemini-1.5-flash"
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-flash"
     ).filterNot { m ->
         val l = m.lowercase()
         l.contains("preview") || l.contains("tts") || l.contains("audio") || l.contains("pro")
