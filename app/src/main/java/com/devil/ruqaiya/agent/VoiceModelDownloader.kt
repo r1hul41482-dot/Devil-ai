@@ -164,6 +164,9 @@ class VoiceModelDownloader(private val context: Context) {
         langTag: String,
         zipUrl: String = defaultModelUrl(langTag)
     ): Boolean = withContext(Dispatchers.IO) {
+        if (langTag.equals("bn", ignoreCase = true)) {
+            return@withContext downloadBnZipformer()
+        }
         val cleanUrl = zipUrl.trim()
         if (!cleanUrl.startsWith("https://")) {
             _downloadState.value = ModelDownloadState(
@@ -263,6 +266,42 @@ class VoiceModelDownloader(private val context: Context) {
                 progressPercent = 0,
                 statusText = "Eita hoilo na Boss, arekta try kori"
             )
+            false
+        }
+    }
+
+
+    private fun downloadBnZipformer(): Boolean {
+        val base = "https://huggingface.co/alphacep/vosk-model-small-streaming-bn/resolve/main"
+        val files = listOf(
+            "$base/am-onnx/encoder.onnx" to "encoder.onnx",
+            "$base/am-onnx/decoder.onnx" to "decoder.onnx",
+            "$base/am-onnx/joiner.onnx" to "joiner.onnx",
+            "$base/lang/tokens.txt" to "tokens.txt"
+        )
+        val dir = bnModelDir()
+        return runCatching {
+            files.forEachIndexed { index, (url, name) ->
+                _downloadState.value = ModelDownloadState(true, "bn", 5 + index * 22, "BN $name download hocche Boss...")
+                val req = Request.Builder().url(url).build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) error("HTTP ${resp.code} $name")
+                    val body = resp.body ?: error("Empty $name")
+                    val tmp = File(dir, "$name.tmp")
+                    BufferedInputStream(body.byteStream()).use { input ->
+                        FileOutputStream(tmp).use { out -> input.copyTo(out) }
+                    }
+                    val dest = File(dir, name)
+                    if (dest.exists()) dest.delete()
+                    check(tmp.renameTo(dest)) { "Rename fail $name" }
+                }
+            }
+            val ready = resolveModelForLanguage("bn") !is OfflineModelResolution.NotReady
+            _downloadState.value = ModelDownloadState(false, "bn", if (ready) 100 else 0,
+                if (ready) "bn Model Ready Boss!" else "BN model incomplete Boss!")
+            ready
+        }.getOrElse { e ->
+            _downloadState.value = ModelDownloadState(false, "bn", 0, "BN download fail: ${e.message}")
             false
         }
     }
