@@ -338,6 +338,33 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
+            // Phone Control: scroll / tap / type / open app
+            val svc2 = RuqaiyaAccessibilityService.instance
+            if (lower.contains("scroll")) {
+                if (svc2 == null) { announce("Boss Accessibility ON koro!"); RuqaiyaAccessibilityService.openAccessibilitySettings(appContext) }
+                else if (lower.contains("upore") || lower.contains("up")) { svc2.scrollBackward(); replyAndSpeak("Upore scroll korlam Boss!", "accessibility") }
+                else { svc2.scrollForward(); replyAndSpeak("Niche scroll korlam Boss!", "accessibility") }
+                return@launch
+            }
+            if (lower.startsWith("tap ") || lower.contains("tap koro")) {
+                val target = text.replace(Regex("tap koro|tap", RegexOption.IGNORE_CASE), "").trim()
+                val ok = svc2?.tapText(target) == true
+                replyAndSpeak(if (ok) "$target tap korlam Boss!" else "$target screen e pelam na Boss!", "accessibility")
+                return@launch
+            }
+            if (lower.startsWith("lekho ") || lower.startsWith("type ")) {
+                val target = text.replace(Regex("^(lekho|type) ", RegexOption.IGNORE_CASE), "").trim()
+                val ok = svc2?.typeText(target) == true
+                replyAndSpeak(if (ok) "Likhe dilam Boss!" else "Lekhar jayga pelam na Boss, age box e tap koro!", "accessibility")
+                return@launch
+            }
+            if (lower.contains("kholo") || lower.startsWith("open ")) {
+                val target = text.replace(Regex("kholo|open|app", RegexOption.IGNORE_CASE), "").trim()
+                val ok = svc2?.openAppByName(target) == true
+                replyAndSpeak(if (ok) "$target khullam Boss!" else "$target app pelam na Boss!", "accessibility")
+                return@launch
+            }
+
             // Agent 30: Social "Insta kholo"
             if (lower.contains("insta")) {
                 launchPackageOrFallback("com.instagram.android", "Instagram")

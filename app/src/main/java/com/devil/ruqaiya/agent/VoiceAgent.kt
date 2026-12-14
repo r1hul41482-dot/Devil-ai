@@ -256,116 +256,85 @@ class VoiceAgent(private val context: Context) {
                     AudioFormat.ENCODING_PCM_16BIT
                 ).coerceAtLeast(4096)
 
-                var voskRecognizer: Recognizer? = null
-                var sherpaSession: SherpaReflectionSession? = null
-
+                val voskRecognizers = mutableMapOf<String, Recognizer>()
+                val sherpaSessions = mutableMapOf<String, SherpaReflectionSession>()
+                var recordRef: AudioRecord? = null
                 try {
-                    when (resolution) {
-                        is OfflineModelResolution.VoskModelDir -> {
-                            val modelPath = resolution.rootDir.absolutePath
-                            val model = if (cachedVoskPath == modelPath && cachedVoskModel != null) {
-                                cachedVoskModel!!
-                            } else {
-                                Model(modelPath).also {
-                                    cachedVoskModel = it
-                                    cachedVoskPath = modelPath
-                                }
-                            }
-                            voskRecognizer = Recognizer(model, sampleRate.toFloat())
-                        }
-
-                        is OfflineModelResolution.SherpaZipformer -> {
-                            sherpaSession = SherpaReflectionSession.createOrNull(resolution, sampleRate)
-                            if (sherpaSession == null) {
-                                // Check if Vosk backup exists for other lang
-                                val altLang = if (resolution.langTag == "bn") "en" else "bn"
-                                val alt = modelDownloader.resolveModelForLanguage(altLang)
-                                if (alt is OfflineModelResolution.VoskModelDir) {
-                                    val model = Model(alt.rootDir.absolutePath)
-                                    voskRecognizer = Recognizer(model, sampleRate.toFloat())
-                                } else {
-                                    mainHandler.post {
-                                        speak("Model download koro Boss")
-                                        onModelNotReady("Model download koro Boss")
-                                    }
-                                    return@launch
-                                }
-                            }
-                        }
-
-                        is OfflineModelResolution.NotReady -> {
-                            mainHandler.post {
-                                speak("Model download koro Boss")
-                                onModelNotReady("Model download koro Boss")
-                            }
-                            return@launch
+                    for (lang in listOf("bn", "hi", "en")) {
+                        when (val r = modelDownloader.resolveModelForLanguage(lang)) {
+                            is OfflineModelResolution.SherpaZipformer ->
+                                SherpaReflectionSession.createOrNull(r, sampleRate)?.let { sherpaSessions[lang] = it }
+                            is OfflineModelResolution.VoskModelDir ->
+                                runCatching { voskRecognizers[lang] = Recognizer(Model(r.rootDir.absolutePath), sampleRate.toFloat()) }
+                            is OfflineModelResolution.NotReady -> Unit
                         }
                     }
-
+                    if (voskRecognizers.isEmpty() && sherpaSessions.isEmpty()) {
+                        mainHandler.post { speak("Model download koro Boss"); onModelNotReady("Model download koro Boss") }
+                        return@launch
+                    }
                     val record = AudioRecord(
-                        MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                        sampleRate,
-                        AudioFormat.CHANNEL_IN_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT,
-                        minBuf * 2
+                        MediaRecorder.AudioSource.VOICE_RECOGNITION, sampleRate,
+                        AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 4
                     )
                     if (record.state != AudioRecord.STATE_INITIALIZED) {
                         record.release()
                         mainHandler.post { onModelNotReady("Mic busy ache Boss") }
                         return@launch
                     }
-
+                    recordRef = record
+                    runCatching { android.media.audiofx.NoiseSuppressor.create(record.audioSessionId)?.enabled = true }
+                    runCatching { android.media.audiofx.AutomaticGainControl.create(record.audioSessionId)?.enabled = true }
+                    runCatching { android.media.audiofx.AcousticEchoCanceler.create(record.audioSessionId)?.enabled = true }
                     activeAudioRecord = record
                     record.startRecording()
                     _isListening.value = true
-
-                    val shortBuf = ShortArray(2048)
-                    val byteBuf = ByteArray(4096)
-
+                    val shortBuf = ShortArray(1600)
+                    val byteBuf = ByteArray(3200)
+                    var speechHeardAt = 0L
+                    var lastLoudAt = System.currentTimeMillis()
                     while (isActive && activeSessionFlag.get() && !_isMuted.value) {
                         val readShorts = record.read(shortBuf, 0, shortBuf.size)
                         if (readShorts <= 0) continue
-
-                        // Real waveform amplitude (0..1)
                         var sumSq = 0.0
                         for (i in 0 until readShorts) {
-                            val s = shortBuf[i].toDouble() / 32768.0
-                            sumSq += s * s
-                            byteBuf[i * 2] = (shortBuf[i].toInt() and 0xFF).toByte()
-                            byteBuf[i * 2 + 1] = ((shortBuf[i].toInt() shr 8) and 0xFF).toByte()
+                            val boosted = (shortBuf[i] * 3).coerceIn(-32768, 32767)
+                            shortBuf[i] = boosted.toShort()
+                            val v = boosted / 32768.0
+                            sumSq += v * v
+                            byteBuf[i * 2] = (boosted and 0xFF).toByte()
+                            byteBuf[i * 2 + 1] = ((boosted shr 8) and 0xFF).toByte()
                         }
                         val rms = sqrt(sumSq / readShorts).toFloat()
-                        _voiceLevel.value = (rms * 4.5f).coerceIn(0f, 1f)
-
-                        if (voskRecognizer != null) {
-                            val isFinal = voskRecognizer.acceptWaveForm(byteBuf, readShorts * 2)
-                            if (isFinal) {
-                                val text = runCatching {
-                                    JSONObject(voskRecognizer.result).optString("text").trim()
-                                }.getOrDefault("")
-                                if (text.isNotBlank()) {
-                                    _partialText.value = text
-                                    mainHandler.post { onTranscript(text) }
-                                    if (!continuous) break
-                                }
+                        _voiceLevel.value = (rms * 3f).coerceIn(0f, 1f)
+                        val now = System.currentTimeMillis()
+                        if (rms > 0.04f) { if (speechHeardAt == 0L) speechHeardAt = now; lastLoudAt = now }
+                        var finalText = ""
+                        for ((lang, rec) in voskRecognizers) {
+                            if (rec.acceptWaveForm(byteBuf, readShorts * 2)) {
+                                val t = runCatching { JSONObject(rec.result).optString("text").trim() }.getOrDefault("")
+                                if (t.length > finalText.length) finalText = t
                             } else {
-                                val partial = runCatching {
-                                    JSONObject(voskRecognizer.partialResult).optString("partial").trim()
-                                }.getOrDefault("")
-                                if (partial.isNotBlank()) {
-                                    _partialText.value = partial
-                                }
+                                val partial = runCatching { JSONObject(rec.partialResult).optString("partial").trim() }.getOrDefault("")
+                                if (partial.isNotBlank()) _partialText.value = partial
                             }
-                        } else if (sherpaSession != null) {
-                            val (isEndpoint, text) = sherpaSession.acceptAndDecode(shortBuf, readShorts, sampleRate)
-                            if (text.isNotBlank()) {
-                                _partialText.value = text
+                        }
+                        for ((lang, session) in sherpaSessions) {
+                            val (endpoint, t) = session.acceptAndDecode(shortBuf, readShorts, sampleRate)
+                            if (t.isNotBlank()) _partialText.value = t
+                            if (endpoint && t.isNotBlank()) {
+                                if (t.length > finalText.length) finalText = t
+                                session.reset()
                             }
-                            if (isEndpoint && text.isNotBlank()) {
-                                mainHandler.post { onTranscript(text) }
-                                sherpaSession.reset()
-                                if (!continuous) break
-                            }
+                        }
+                        if (finalText.isNotBlank()) {
+                            _partialText.value = finalText
+                            mainHandler.post { onTranscript(finalText) }
+                            speechHeardAt = 0L
+                            if (!continuous) break
+                        } else if (!continuous && speechHeardAt > 0L && now - lastLoudAt > 2500L) {
+                            mainHandler.post { speak("Bujhlam na Boss, abar bolo"); onModelNotReady("Bujhlam na Boss, abar bolo") }
+                            break
                         }
                     }
                 } catch (_: Throwable) {
@@ -378,8 +347,8 @@ class VoiceAgent(private val context: Context) {
                         activeAudioRecord?.release()
                     }
                     activeAudioRecord = null
-                    runCatching { voskRecognizer?.close() }
-                    runCatching { sherpaSession?.release() }
+                    voskRecognizers.values.forEach { runCatching { it.close() } }
+                    sherpaSessions.values.forEach { runCatching { it.release() } }
                 }
             }
         }

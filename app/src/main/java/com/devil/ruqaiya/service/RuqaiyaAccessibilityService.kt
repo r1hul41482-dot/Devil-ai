@@ -143,6 +143,56 @@ class RuqaiyaAccessibilityService : AccessibilityService() {
         return true
     }
 
+    fun scrollBackward() {
+        val dm = resources.displayMetrics
+        val cx = dm.widthPixels / 2f
+        val path = Path().apply { moveTo(cx, dm.heightPixels * 0.28f); lineTo(cx, dm.heightPixels * 0.72f) }
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0L, 280L)).build(), null, null)
+    }
+
+    fun tapText(target: String): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val node = findNodeByIdsOrDesc(root, listOf(target)) ?: return false
+        val rect = android.graphics.Rect(); node.getBoundsInScreen(rect)
+        showCyanCursor(rect.centerX().toFloat(), rect.centerY().toFloat())
+        var n: AccessibilityNodeInfo? = node
+        while (n != null) {
+            if (n.isClickable && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+            n = n.parent
+        }
+        tapAt(rect.centerX().toFloat(), rect.centerY().toFloat())
+        return true
+    }
+
+    fun typeText(text: String): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val node = findEditableSafeNode(root) ?: return false
+        node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
+        return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
+    fun openAppByName(name: String): Boolean {
+        val known = mapOf("whatsapp" to "com.whatsapp", "youtube" to "com.google.android.youtube",
+            "chrome" to "com.android.chrome", "camera" to "com.android.camera2",
+            "gallery" to "com.google.android.apps.photos", "settings" to "com.android.settings",
+            "telegram" to "org.telegram.messenger", "gmail" to "com.google.android.gm",
+            "maps" to "com.google.android.apps.maps", "play store" to "com.android.vending")
+        val lower = name.lowercase().trim()
+        var pkg = known.entries.firstOrNull { lower.contains(it.key) }?.value
+        if (pkg == null) {
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            pkg = packageManager.queryIntentActivities(intent, 0).firstOrNull {
+                it.loadLabel(packageManager).toString().lowercase().contains(lower) ||
+                lower.contains(it.loadLabel(packageManager).toString().lowercase())
+            }?.activityInfo?.packageName
+        }
+        val launch = pkg?.let { packageManager.getLaunchIntentForPackage(it) } ?: return false
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(launch)
+        return true
+    }
+
     private fun findNodeByIdsOrDesc(
         root: AccessibilityNodeInfo,
         targets: List<String>
