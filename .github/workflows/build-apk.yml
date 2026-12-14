@@ -36,8 +36,12 @@ jobs:
           mkdir -p app/libs
           if [ -z "$(ls -A app/libs/*.aar 2>/dev/null)" ]; then
             curl -fL "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.10/sherpa-onnx-v1.12.10-android.tar.bz2" -o /tmp/sherpa.tar.bz2
-            tar -xjf /tmp/sherpa.tar.bz2 -C /tmp
-            find /tmp -name "*.aar" -exec cp {} app/libs/sherpa-onnx.aar \;
+            mkdir -p /tmp/sherpa app/src/main/jniLibs
+            tar -xjf /tmp/sherpa.tar.bz2 -C /tmp/sherpa
+            find /tmp/sherpa -type d -name jniLibs -exec cp -r {}/. app/src/main/jniLibs/ \;
+            git clone --depth 1 --branch v1.12.10 https://github.com/k2-fsa/sherpa-onnx /tmp/sherpa-src
+            cp -r /tmp/sherpa-src/android/SherpaOnnxAar/sherpa_onnx/src/main/java/com/k2fsa app/src/main/java/com/
+            find app/src/main/jniLibs app/src/main/java/com/k2fsa | head -30
             ls -lh app/libs
           fi
 
