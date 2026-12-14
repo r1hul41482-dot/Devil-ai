@@ -193,7 +193,16 @@ fun SettingsScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Download / Extract BN", color = RuqaiyaColors.Cyan, fontSize = 11.sp)
+                        Text("BN Model", color = RuqaiyaColors.Cyan, fontSize = 11.sp)
+                    }
+                    OutlinedButton(
+                        enabled = !downloadState.isDownloading,
+                        onClick = { agentManager.extractOrDownloadOfflineVoiceModel("hi") },
+                        border = BorderStroke(1.dp, RuqaiyaColors.Cyan.copy(alpha = 0.7f)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("HI Model", color = RuqaiyaColors.Cyan, fontSize = 11.sp)
                     }
                     OutlinedButton(
                         enabled = !downloadState.isDownloading,
@@ -202,7 +211,7 @@ fun SettingsScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Download / Extract EN", color = RuqaiyaColors.RoseGold, fontSize = 11.sp)
+                        Text("EN Model", color = RuqaiyaColors.RoseGold, fontSize = 11.sp)
                     }
                 }
 

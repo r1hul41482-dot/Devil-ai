@@ -67,6 +67,16 @@ class VoiceModelDownloader(private val context: Context) {
         if (!exists()) mkdirs()
     }
 
+    fun hiModelDir(): File = File(baseModelsDir(), "hi").apply {
+        if (!exists()) mkdirs()
+    }
+
+    fun modelDirFor(langTag: String): File = when (langTag.lowercase()) {
+        "bn" -> bnModelDir()
+        "hi" -> hiModelDir()
+        else -> enModelDir()
+    }
+
     /**
      * Always pick the LARGEST matching .onnx file.
      * Never prefer small int8 files (en decoder/joiner int8 can be near 0MB and break the model).
@@ -96,7 +106,7 @@ class VoiceModelDownloader(private val context: Context) {
     }
 
     fun resolveModelForLanguage(langTag: String): OfflineModelResolution {
-        val dir = if (langTag.equals("bn", ignoreCase = true)) bnModelDir() else enModelDir()
+        val dir = modelDirFor(langTag)
 
         // 1. Check Sherpa-ONNX Zipformer (encoder + decoder + joiner + tokens.txt), picking LARGEST files
         val encoder = pickLargestMatchingModelFile(dir, "encoder")
@@ -134,9 +144,11 @@ class VoiceModelDownloader(private val context: Context) {
         val primary = resolveModelForLanguage(preferredLang)
         if (primary !is OfflineModelResolution.NotReady) return primary
 
-        val secondaryLang = if (preferredLang == "bn") "en" else "bn"
-        val secondary = resolveModelForLanguage(secondaryLang)
-        if (secondary !is OfflineModelResolution.NotReady) return secondary
+        for (lang in listOf("bn", "hi", "en")) {
+            if (lang == preferredLang) continue
+            val r = resolveModelForLanguage(lang)
+            if (r !is OfflineModelResolution.NotReady) return r
+        }
 
         return OfflineModelResolution.NotReady("Model download koro Boss")
     }
@@ -157,7 +169,12 @@ class VoiceModelDownloader(private val context: Context) {
             is OfflineModelResolution.VoskModelDir -> "EN Vosk Ready"
             is OfflineModelResolution.NotReady -> "EN Missing"
         }
-        return "$bnStatus | $enStatus"
+        val hiStatus = when (val r = resolveModelForLanguage("hi")) {
+            is OfflineModelResolution.SherpaZipformer -> "HI Zipformer Ready"
+            is OfflineModelResolution.VoskModelDir -> "HI Vosk Ready"
+            is OfflineModelResolution.NotReady -> "HI Missing"
+        }
+        return "$bnStatus | $hiStatus | $enStatus"
     }
 
     suspend fun downloadAndExtractZipModel(
@@ -178,7 +195,7 @@ class VoiceModelDownloader(private val context: Context) {
             return@withContext false
         }
 
-        val targetDir = if (langTag.equals("bn", ignoreCase = true)) bnModelDir() else enModelDir()
+        val targetDir = modelDirFor(langTag)
         val tempZip = File(context.cacheDir, "voice_model_${langTag}.zip")
 
         _downloadState.value = ModelDownloadState(
@@ -307,7 +324,7 @@ class VoiceModelDownloader(private val context: Context) {
     }
 
     suspend fun extractLocalZipModel(langTag: String): Boolean = withContext(Dispatchers.IO) {
-        val targetDir = if (langTag.equals("bn", ignoreCase = true)) bnModelDir() else enModelDir()
+        val targetDir = modelDirFor(langTag)
         val existingReady = resolveModelForLanguage(langTag) !is OfflineModelResolution.NotReady
         if (existingReady) {
             _downloadState.value = ModelDownloadState(
@@ -385,6 +402,8 @@ class VoiceModelDownloader(private val context: Context) {
         fun defaultModelUrl(langTag: String): String =
             if (langTag.equals("bn", ignoreCase = true)) {
                 "https://alphacephei.com/vosk/models/vosk-model-small-bn-in-0.22.zip"
+            } else if (langTag.equals("hi", ignoreCase = true)) {
+                "https://alphacephei.com/vosk/models/vosk-model-small-hi-0.22.zip"
             } else {
                 "https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip"
             }
