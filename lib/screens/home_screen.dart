@@ -34,7 +34,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     if (text.trim().isEmpty) return;
     setState((){listening=false; status='Thinking...';});
     final store = context.read<DevilStore>();
-    final ans = await DevilBrain.reply(text, store.apiKey, store.selectedModel, store.memory, store.firstName);
+    final ans = await DevilBrain.reply(text, store.apiKey, store.selectedModel, store.memory, store.firstName, []);
     setState((){status='Speaking...'; lastText='$text\n\nDEVIL: $ans';});
     try { await tts.speak(ans); } catch(_){}
     await Future.delayed(const Duration(milliseconds: 800));
