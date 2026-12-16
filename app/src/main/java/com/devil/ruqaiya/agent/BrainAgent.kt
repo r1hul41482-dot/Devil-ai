@@ -193,6 +193,7 @@ class BrainAgent(
         keys: KeySettings,
         onModelSwitch: ((String) -> Unit)? = null
     ): Pair<String, String> = withContext(Dispatchers.IO) {
+        DevilCall.tryCall(context, userMessage)?.let { return Pair(it, "call") }
         val memories = db.memoryDao().getAllOnce().take(12).joinToString("; ") { "${it.keyLabel}: ${it.valueText}" }
         val systemInstruction = buildString {
             append("Tui ${assistant.name}, Boss Rubel er personal AI (${assistant.personality}, Mood: ${assistant.mood}). ")
