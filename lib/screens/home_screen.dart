@@ -56,7 +56,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         if (lastText.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(lastText, textAlign: TextAlign.center)),
         const Spacer(),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Text('Auto Conversation: '), Switch(value: store.autoConversation, onChanged: (v){ store.autoConversation=v; store.notifyListeners(); })]),
-        GestureDetector(onTap: toggleMic, child: Container(width: 90, height: 90, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.red, boxShadow: [BoxShadow(color: Colors.red.withOpacity(0.8), blurRadius: 30)]), child: Icon(listening?Icons.stop:Icons.mic, size: 40, color: Colors.white))),
+        GestureDetector(onTap: toggleMic, child: Container(width: 90, height: 90, decoration: BoxDecoration(shape: BoxShape.circle, color: listening ? Colors.red : Colors.blueGrey, boxShadow: [BoxShadow(color: (listening ? Colors.red : Colors.blueGrey).withOpacity(0.8), blurRadius: 30)]), child: Icon(listening?Icons.stop:Icons.mic, size: 40, color: Colors.white))),
         const SizedBox(height: 8), const Text('BOL BOSS', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 2)),
         const SizedBox(height: 10),
       ])),
