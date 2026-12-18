@@ -208,6 +208,25 @@ class RuqaiyaAccessibilityService : AccessibilityService() {
         return true
     }
 
+
+    fun screenTexts(): List<String> {
+        val root = rootInActiveWindow ?: return emptyList()
+        val out = LinkedHashSet<String>()
+        val q = ArrayDeque<AccessibilityNodeInfo>(); q.add(root)
+        while (q.isNotEmpty()) {
+            val n = q.removeFirst()
+            if (!n.isPassword && n.isVisibleToUser) {
+                val t = (n.text?.toString() ?: n.contentDescription?.toString() ?: "").trim()
+                if (t.length in 1..60) out.add(t)
+            }
+            for (i in 0 until n.childCount) n.getChild(i)?.let { q.add(it) }
+        }
+        return out.take(40)
+    }
+    fun pressBack() = performGlobalAction(GLOBAL_ACTION_BACK)
+    fun pressHome() = performGlobalAction(GLOBAL_ACTION_HOME)
+    fun pressRecents() = performGlobalAction(GLOBAL_ACTION_RECENTS)
+
     private fun findNodeByIdsOrDesc(
         root: AccessibilityNodeInfo,
         targets: List<String>

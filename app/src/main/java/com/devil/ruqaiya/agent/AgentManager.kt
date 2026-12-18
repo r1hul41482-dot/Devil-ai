@@ -268,9 +268,51 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
     // Master Chat + 30 Agent Voice/Text Command Router
     private var pendingVoiceReply: ((String) -> Unit)? = null
 
+
+    private fun normalizeCommand(raw: String): String {
+        var t = " " + raw + " "
+        val map = listOf(
+            "হোয়াট সাফ" to "whatsapp", "হোয়াটসঅ্যাপ" to "whatsapp", "হোয়াটস্যাপ" to "whatsapp",
+            "হোয়াটসাপ" to "whatsapp", "হোয়াটস" to "whatsapp", "व्हाट्सएप" to "whatsapp", "व्हाट्सऐप" to "whatsapp",
+            "খোলো" to "kholo", "খুলো" to "kholo", "খোল" to "kholo", "खोलो" to "kholo", "खोल" to "kholo",
+            "কল" to "call", "কল করো" to "call koro", "কল দাও" to "call koro", "কল লাগাও" to "call koro",
+            "কল ধরো" to "call dhoro", "কল কাটো" to "kete dao", "कॉल" to "call", "फोन करो" to "call koro",
+            "মেসেজ" to "message", "ম্যাসেজ" to "message", "मैसेज" to "message",
+            "পাঠাও" to "pathao", "পাঠা" to "pathao", "भेजो" to "pathao",
+            "টর্চ" to "torch", "টর্চলাইট" to "torch", "টচ" to "torch", "टॉर्च" to "torch",
+            "জ্বালাও" to "jalao", "জালাও" to "jalao", "জ্বালা" to "jalao", "जलाओ" to "jalao",
+            "বন্ধ করো" to "bondho koro", "বন্ধ" to "bondho", "बंद करो" to "bondho koro", "बंद" to "bondho",
+            "স্ক্রল" to "scroll", "স্ক্রোল" to "scroll", "स्क्रॉल" to "scroll",
+            "উপরে" to "upore", "ওপরে" to "upore", "ऊपर" to "upore",
+            "নিচে" to "niche", "নীচে" to "niche", "नीचे" to "niche",
+            "ট্যাপ" to "tap", "টেপ" to "tap", "চাপ দাও" to "tap koro", "टैप" to "tap",
+            "লেখো" to "lekho", "লিখো" to "lekho", "लिखो" to "lekho",
+            "স্ক্রিন" to "screen", "स्क्रीन" to "screen",
+            "পড়ো" to "poro", "পরো" to "poro", "পড়" to "poro", "पढ़ो" to "poro",
+            "কী আছে" to "ki ache", "কি আছে" to "ki ache", "क्या है" to "ki ache",
+            "পিছনে যাও" to "back jao", "পেছনে যাও" to "back jao", "ব্যাক" to "back", "पीछे" to "back",
+            "হোম" to "home", "होम" to "home",
+            "ফেসবুক" to "facebook", "ইনস্টা" to "insta", "ইনস্টাগ্রাম" to "insta",
+            "ইউটিউব" to "youtube", "গান" to "gan", "गाना" to "gan",
+            "ক্যামেরা" to "camera", "গ্যালারি" to "gallery", "সেটিংস" to "settings",
+            "খোঁজো" to "search koro", "খুঁজো" to "search koro", "সার্চ" to "search",
+            "করো" to "koro", "करो" to "koro", "কে" to "ke", "को" to "ke"
+        )
+        for ((k, v) in map) t = t.replace(k, " $v ")
+        return t.replace(Regex("\\s+"), " ").trim()
+    }
+
+    private fun setTorch(on: Boolean): Boolean = runCatching {
+        val cm = appContext.getSystemService(Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
+        val id = cm.cameraIdList.first {
+            cm.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        }
+        cm.setTorchMode(id, on); true
+    }.getOrDefault(false)
+
     fun sendChatOrCommand(rawInput: String, onVoiceReply: ((String) -> Unit)? = null) {
         if (onVoiceReply != null) pendingVoiceReply = onVoiceReply
-        val text = rawInput.trim()
+        val text = normalizeCommand(rawInput.trim())
         if (text.isBlank()) return
         val lower = text.lowercase()
 
@@ -306,6 +348,33 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
                     replyAndSpeak("Save holo Boss! ${amount.toInt()} taka khoroch khata.db te likhlam.", "budget-room")
                     return@launch
                 }
+            }
+
+
+            // Phone Control: screen pora / torch / back / home (jekhanei thako)
+            val svc0 = RuqaiyaAccessibilityService.instance
+            if (lower.contains("screen") && (lower.contains("poro") || lower.contains("ki ache") || lower.contains("dekho"))) {
+                if (svc0 == null) { announce("Boss Accessibility ON koro!"); RuqaiyaAccessibilityService.openAccessibilitySettings(appContext) }
+                else {
+                    val items = svc0.screenTexts()
+                    replyAndSpeak(if (items.isEmpty()) "Screen e lekha pelam na Boss!" else "Screen e ache Boss: " + items.joinToString(", "), "accessibility")
+                }
+                return@launch
+            }
+            if (lower.contains("torch")) {
+                val on = !(lower.contains("bondho") || lower.contains("off"))
+                replyAndSpeak(if (setTorch(on)) (if (on) "Torch jalalam Boss!" else "Torch bondho korlam Boss!") else "Torch pelam na Boss!", "torch")
+                return@launch
+            }
+            if (lower.contains("back")) {
+                if (svc0 == null) { announce("Boss Accessibility ON koro!"); RuqaiyaAccessibilityService.openAccessibilitySettings(appContext) }
+                else { svc0.pressBack(); replyAndSpeak("Pichone gelam Boss!", "accessibility") }
+                return@launch
+            }
+            if (lower == "home" || lower.contains("home jao") || lower.contains("home screen")) {
+                if (svc0 == null) { announce("Boss Accessibility ON koro!"); RuqaiyaAccessibilityService.openAccessibilitySettings(appContext) }
+                else { svc0.pressHome(); replyAndSpeak("Home e gelam Boss!", "accessibility") }
+                return@launch
             }
 
             // Agent 17: Phone Control Accessibility "WhatsApp kholo Khan Baba ke search koro"
