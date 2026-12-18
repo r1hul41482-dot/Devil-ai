@@ -281,7 +281,7 @@ class VoiceAgent(private val context: Context) {
                     record.startRecording()
                     _isListening.value = true
                     _partialText.value = ""
-                    for (lang in listOf("bn", "hi", "en")) {
+                    for (lang in if (currentLanguage == "English") listOf("en") else listOf("bn")) {
                         when (val r = modelDownloader.resolveModelForLanguage(lang)) {
                             is OfflineModelResolution.SherpaZipformer ->
                                 SherpaReflectionSession.createOrNull(r, sampleRate)?.let { sherpaSessions[lang] = it }
@@ -305,7 +305,7 @@ class VoiceAgent(private val context: Context) {
                         if (readShorts <= 0) continue
                         var sumSq = 0.0
                         for (i in 0 until readShorts) {
-                            val boosted = (shortBuf[i] * 3).coerceIn(-32768, 32767)
+                            val boosted = (shortBuf[i] * 2).coerceIn(-32768, 32767)
                             shortBuf[i] = boosted.toShort()
                             val v = boosted / 32768.0
                             sumSq += v * v
@@ -329,7 +329,7 @@ class VoiceAgent(private val context: Context) {
                         for ((lang, rec) in voskRecognizers) {
                             if (rec.acceptWaveForm(byteBuf, readShorts * 2)) {
                                 val t = runCatching { JSONObject(rec.result).optString("text").trim() }.getOrDefault("")
-                                if (t.length > finalText.length) finalText = t
+                                if (finalText.isBlank() && t.isNotBlank()) finalText = t
                             } else {
                                 val partial = runCatching { JSONObject(rec.partialResult).optString("partial").trim() }.getOrDefault("")
                                 if (partial.length > _partialText.value.length) _partialText.value = partial
@@ -339,7 +339,7 @@ class VoiceAgent(private val context: Context) {
                             val (endpoint, t) = session.acceptAndDecode(shortBuf, readShorts, sampleRate)
                             if (t.isNotBlank()) _partialText.value = t
                             if (endpoint && t.isNotBlank()) {
-                                if (t.length > finalText.length) finalText = t
+                                if (finalText.isBlank() && t.isNotBlank()) finalText = t
                                 session.reset()
                             }
                         }
