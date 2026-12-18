@@ -80,6 +80,10 @@ class FloatingBubbleService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Video moto: bubble aslei nije nije suna suru, tap lagbe na
+        mainHandler.postDelayed({
+            if (currentState == BubbleState.IDLE) onBubbleTapped()
+        }, 700L)
         return START_STICKY
     }
 
@@ -233,9 +237,17 @@ class FloatingBubbleService : Service() {
                 processSpokenQuery(spoken)
             },
             onStatusMessage = { msg ->
-                Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
-                setState(BubbleState.IDLE)
-                WakeWordService.resumeIfRunning(applicationContext)
+                if (msg.contains("Model download") || msg.contains("Mic error")) {
+                    Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
+                    setState(BubbleState.IDLE)
+                    WakeWordService.resumeIfRunning(applicationContext)
+                } else {
+                    // Na bujhle theme jabe na, abar sunbe
+                    setState(BubbleState.IDLE)
+                    mainHandler.postDelayed({
+                        if (currentState == BubbleState.IDLE) onBubbleTapped()
+                    }, 1200L)
+                }
             }
         )
     }

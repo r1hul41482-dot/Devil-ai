@@ -430,6 +430,7 @@ private fun RuqaiyaRoot(agentManager: AgentManager) {
 
                     OutlinedButton(
                         onClick = {
+                            agentManager.voiceAgent.stopListening()
                             showCallSheet = false
                             if (android.provider.Settings.canDrawOverlays(context)) {
                                 agentManager.setFloatingBubbleEnabled(true)
