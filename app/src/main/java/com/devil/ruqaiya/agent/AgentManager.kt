@@ -707,7 +707,7 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
                     "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
                 )
                 cursor?.use { c ->
-                    while (c.moveToNext() && list.size < 60) {
+                    while (c.moveToNext() && list.size < 10000) {
                         val id = c.getString(0) ?: ""
                         val name = c.getString(1) ?: ""
                         val phone = c.getString(2) ?: ""
@@ -718,27 +718,26 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
                 }
             }
             _contactsList.value = list
+            if (query.isBlank()) announce("Boss, tomar contact list e mot ${list.size} ta number ache.")
         }
     }
 
     fun callContactByName(nameOrNumber: String) {
-        viewModelScope.launch {
-            loadDeviceContacts(nameOrNumber)
-            val phone = _contactsList.value.firstOrNull {
-                it.name.contains(nameOrNumber, ignoreCase = true)
-            }?.phone ?: nameOrNumber.filter { it.isDigit() || it == '+' }
-
-            if (phone.isBlank()) {
-                announce("$nameOrNumber er number paoa gelo na Boss!")
-                return@launch
-            }
-            runCatching {
-                val callIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        viewModelScope.launch(Dispatchers.IO) {
+            val target = nameOrNumber.trim()
+            val digits = target.filter { it.isDigit() || it == '+' }
+            val phone = if (digits.count { it.isDigit() } >= 7) digits
+                else DevilCall.findNumber(appContext, target)
+                    ?: target.split(" ").firstOrNull()?.let { DevilCall.findNumber(appContext, it) }
+            withContext(Dispatchers.Main) {
+                if (phone.isNullOrBlank()) {
+                    announce("Boss, $target naam e contact pelam na.")
+                } else if (DevilCall.normalCall(appContext, phone)) {
+                    announce("$target ke call lagacchi Boss!")
+                } else {
+                    announce("Boss, call lagano gelo na, Phone permission dao.")
                 }
-                appContext.startActivity(callIntent)
-                announce("$nameOrNumber ke call lagacchi Boss!")
-            }.onFailure { safeFriendlyFail() }
+            }
         }
     }
 

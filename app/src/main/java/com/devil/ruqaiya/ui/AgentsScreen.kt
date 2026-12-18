@@ -849,7 +849,8 @@ private fun AgentWorkspaceCard(
                             agentManager.insertNewContact(cName, cPhone)
                         }
                     }) { Text("Save New Contact") }
-                    contacts.take(6).forEach { c ->
+                    if (contacts.isNotEmpty()) Text("Mot ${contacts.size} ta number ache Boss", color = Color(0xFF34D399), fontSize = 13.sp)
+                    contacts.take(20).forEach { c ->
                         Text("• ${c.name}: ${c.phone}", color = Color.White, fontSize = 12.sp)
                     }
                 }
