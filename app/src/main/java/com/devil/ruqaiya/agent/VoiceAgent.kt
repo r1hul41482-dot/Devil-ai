@@ -275,7 +275,7 @@ class VoiceAgent(private val context: Context) {
                     }
                     recordRef = record
                     runCatching { android.media.audiofx.NoiseSuppressor.create(record.audioSessionId)?.enabled = true }
-                    runCatching { android.media.audiofx.AutomaticGainControl.create(record.audioSessionId)?.enabled = true }
+                    runCatching { android.media.audiofx.AutomaticGainControl.create(record.audioSessionId)?.enabled = false }
                     runCatching { android.media.audiofx.AcousticEchoCanceler.create(record.audioSessionId)?.enabled = true }
                     activeAudioRecord = record
                     record.startRecording()
@@ -297,6 +297,8 @@ class VoiceAgent(private val context: Context) {
                     val shortBuf = ShortArray(1600)
                     val byteBuf = ByteArray(3200)
                     var speechHeardAt = 0L
+                    var pendingText = ""
+                    var pendingAt = 0L
                     var lastLoudAt = System.currentTimeMillis()
                     while (isActive && activeSessionFlag.get() && !_isMuted.value) {
                         val readShorts = record.read(shortBuf, 0, shortBuf.size)
@@ -322,7 +324,7 @@ class VoiceAgent(private val context: Context) {
                         val rms = sqrt(sumSq / readShorts).toFloat()
                         _voiceLevel.value = (rms * 3f).coerceIn(0f, 1f)
                         val now = System.currentTimeMillis()
-                        if (rms > 0.04f) { if (speechHeardAt == 0L) speechHeardAt = now; lastLoudAt = now }
+                        if (rms > 0.09f) { if (speechHeardAt == 0L) speechHeardAt = now; lastLoudAt = now }
                         var finalText = ""
                         for ((lang, rec) in voskRecognizers) {
                             if (rec.acceptWaveForm(byteBuf, readShorts * 2)) {
@@ -342,9 +344,19 @@ class VoiceAgent(private val context: Context) {
                             }
                         }
                         if (finalText.isNotBlank()) {
-                            _partialText.value = finalText
-                            mainHandler.post { onTranscript(finalText) }
+                            pendingText = (pendingText + " " + finalText).trim()
+                            pendingAt = now
+                            _partialText.value = pendingText
+                        }
+                        if (pendingText.isNotBlank() && now - lastLoudAt > 1200L && now - pendingAt > 700L) {
+                            val full = pendingText
+                            pendingText = ""
                             speechHeardAt = 0L
+                            if (full.length >= 3) {
+                                mainHandler.post { onTranscript(full) }
+                            } else {
+                                mainHandler.post { speak("Bujhlam na Boss, abar bolo") }
+                            }
                             if (!continuous) break
                         } else if (!continuous && speechHeardAt == 0L && now - lastLoudAt > 10000L) {
                             mainHandler.post { onModelNotReady("Sunte pelam na Boss, abar bolo") }
