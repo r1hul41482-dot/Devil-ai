@@ -273,8 +273,8 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
         var t = " " + raw + " "
         val map = listOf(
             "হোয়াট সাফ" to "whatsapp", "হোয়াটসঅ্যাপ" to "whatsapp", "হোয়াটস্যাপ" to "whatsapp",
-            "হোয়াটসাপ" to "whatsapp", "হোয়াটস" to "whatsapp", "व्हाट्सएप" to "whatsapp", "व्हाट्सऐप" to "whatsapp",
-            "খোলো" to "kholo", "খুলো" to "kholo", "খোল" to "kholo", "खोलो" to "kholo", "खोल" to "kholo",
+            "হোয়াটসাপ" to "whatsapp", "হটসঅ্যাপ" to "whatsapp", "হটস্যাপ" to "whatsapp", "ওয়াটসঅ্যাপ" to "whatsapp", "হোয়াটসেপ" to "whatsapp", "হটস" to "whatsapp", "হোয়াটস" to "whatsapp", "व्हाट्सएप" to "whatsapp", "व्हाट्सऐप" to "whatsapp",
+            "খোলো" to "kholo", " পেন " to " kholo ", "ওপেন" to "kholo", "খুলে দাও" to "kholo", "খুলো" to "kholo", "খোল" to "kholo", "खोलो" to "kholo", "खोल" to "kholo",
             "কল" to "call", "কল করো" to "call koro", "কল দাও" to "call koro", "কল লাগাও" to "call koro",
             "কল ধরো" to "call dhoro", "কল কাটো" to "kete dao", "कॉल" to "call", "फोन करो" to "call koro",
             "মেসেজ" to "message", "ম্যাসেজ" to "message", "मैसेज" to "message",
@@ -399,6 +399,10 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
+            if (lower.contains("whatsapp") && (lower.contains("kholo") || lower.contains("open"))) {
+                launchPackageOrFallback("com.whatsapp", "WhatsApp")
+                return@launch
+            }
             // Agent 27b: WhatsApp + answer/reject
             if (lower.contains("whatsapp") || lower.contains("whats app") || lower.contains("reject") || lower.contains("kete dao") || lower.contains("call tulo") || lower.contains("call dhoro") || lower.contains("call dhor")) {
                 val ans = DevilCall.tryCall(appContext, text)
