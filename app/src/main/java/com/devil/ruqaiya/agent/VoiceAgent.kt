@@ -78,8 +78,7 @@ class VoiceAgent(private val context: Context) {
     // Offline AudioRecord job (Vosk / Sherpa-ONNX)
     private var offlineListenJob: Job? = null
     private var activeAudioRecord: AudioRecord? = null
-    private var cachedVoskModel: Model? = null
-    private var cachedVoskPath: String? = null
+    private val cachedVoskModels = mutableMapOf<String, Model>()
     private val activeSessionFlag = AtomicBoolean(false)
 
     private val _isListening = MutableStateFlow(false)
@@ -265,7 +264,7 @@ class VoiceAgent(private val context: Context) {
                             is OfflineModelResolution.SherpaZipformer ->
                                 SherpaReflectionSession.createOrNull(r, sampleRate)?.let { sherpaSessions[lang] = it }
                             is OfflineModelResolution.VoskModelDir ->
-                                runCatching { voskRecognizers[lang] = Recognizer(Model(r.rootDir.absolutePath), sampleRate.toFloat()) }
+                                runCatching { val m = synchronized(cachedVoskModels) { cachedVoskModels.getOrPut(lang) { Model(r.rootDir.absolutePath) } }; voskRecognizers[lang] = Recognizer(m, sampleRate.toFloat()) }
                             is OfflineModelResolution.NotReady -> Unit
                         }
                     }
@@ -289,6 +288,7 @@ class VoiceAgent(private val context: Context) {
                     activeAudioRecord = record
                     record.startRecording()
                     _isListening.value = true
+                    _partialText.value = ""
                     val shortBuf = ShortArray(1600)
                     val byteBuf = ByteArray(3200)
                     var speechHeardAt = 0L
@@ -316,7 +316,7 @@ class VoiceAgent(private val context: Context) {
                                 if (t.length > finalText.length) finalText = t
                             } else {
                                 val partial = runCatching { JSONObject(rec.partialResult).optString("partial").trim() }.getOrDefault("")
-                                if (partial.isNotBlank()) _partialText.value = partial
+                                if (partial.length > _partialText.value.length) _partialText.value = partial
                             }
                         }
                         for ((lang, session) in sherpaSessions) {
@@ -332,21 +332,21 @@ class VoiceAgent(private val context: Context) {
                             mainHandler.post { onTranscript(finalText) }
                             speechHeardAt = 0L
                             if (!continuous) break
+                        } else if (!continuous && speechHeardAt == 0L && now - lastLoudAt > 10000L) {
+                            mainHandler.post { onModelNotReady("Sunte pelam na Boss, abar bolo") }
+                            break
                         } else if (!continuous && speechHeardAt > 0L && now - lastLoudAt > 2500L) {
                             mainHandler.post { speak("Bujhlam na Boss, abar bolo"); onModelNotReady("Bujhlam na Boss, abar bolo") }
                             break
                         }
                     }
-                } catch (_: Throwable) {
-                    mainHandler.post { onModelNotReady("Model download koro Boss") }
+                } catch (e: Throwable) {
+                    mainHandler.post { onModelNotReady("Mic error Boss: " + (e.message ?: e.javaClass.simpleName)) }
                 } finally {
                     _isListening.value = false
                     _voiceLevel.value = 0f
-                    runCatching {
-                        activeAudioRecord?.stop()
-                        activeAudioRecord?.release()
-                    }
-                    activeAudioRecord = null
+                    runCatching { recordRef?.stop(); recordRef?.release() }
+                    if (activeAudioRecord === recordRef) activeAudioRecord = null
                     voskRecognizers.values.forEach { runCatching { it.close() } }
                     sherpaSessions.values.forEach { runCatching { it.release() } }
                 }
