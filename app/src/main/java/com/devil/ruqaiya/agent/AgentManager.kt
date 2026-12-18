@@ -323,6 +323,12 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
+            // Agent 27b: WhatsApp + answer/reject
+            if (lower.contains("whatsapp") || lower.contains("whats app") || lower.contains("reject") || lower.contains("kete dao") || lower.contains("call tulo") || lower.contains("call dhoro") || lower.contains("call dhor")) {
+                val ans = DevilCall.tryCall(appContext, text)
+                if (ans != null) { replyAndSpeak(ans, "devil-call"); return@launch }
+            }
+
             // Agent 27: Contact Call "Khan Baba ke call koro"
             if (lower.contains("call koro") || lower.startsWith("call ")) {
                 val rawTarget = text.replace(Regex("ke call koro|call koro|call", RegexOption.IGNORE_CASE), "").trim()

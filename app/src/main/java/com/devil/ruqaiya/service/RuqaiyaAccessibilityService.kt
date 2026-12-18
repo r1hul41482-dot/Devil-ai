@@ -143,6 +143,21 @@ class RuqaiyaAccessibilityService : AccessibilityService() {
         return true
     }
 
+
+    fun tapWhatsAppCall(video: Boolean) {
+        val targets = if (video) listOf("com.whatsapp:id/menuitem_video_call", "Video call")
+                      else listOf("com.whatsapp:id/menuitem_audio_call", "Voice call", "Audio call")
+        for (d in listOf(1800L, 2800L, 4000L)) handler.postDelayed({
+            val root = rootInActiveWindow ?: return@postDelayed
+            val node = findNodeByIdsOrDesc(root, targets) ?: return@postDelayed
+            val rect = android.graphics.Rect(); node.getBoundsInScreen(rect)
+            showCyanCursor(rect.centerX().toFloat(), rect.centerY().toFloat())
+            var n: AccessibilityNodeInfo? = node
+            while (n != null) { if (n.isClickable && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return@postDelayed; n = n.parent }
+            tapAt(rect.centerX().toFloat(), rect.centerY().toFloat())
+        }, d)
+    }
+
     fun scrollBackward() {
         val dm = resources.displayMetrics
         val cx = dm.widthPixels / 2f
