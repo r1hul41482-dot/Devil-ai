@@ -264,22 +264,9 @@ class VoiceAgent(private val context: Context) {
                 val sherpaSessions = mutableMapOf<String, SherpaReflectionSession>()
                 var recordRef: AudioRecord? = null
                 try {
-                    for (lang in listOf("bn", "hi", "en")) {
-                        when (val r = modelDownloader.resolveModelForLanguage(lang)) {
-                            is OfflineModelResolution.SherpaZipformer ->
-                                SherpaReflectionSession.createOrNull(r, sampleRate)?.let { sherpaSessions[lang] = it }
-                            is OfflineModelResolution.VoskModelDir ->
-                                runCatching { val m = synchronized(cachedVoskModels) { cachedVoskModels.getOrPut(lang) { Model(r.rootDir.absolutePath) } }; voskRecognizers[lang] = Recognizer(m, sampleRate.toFloat()) }
-                            is OfflineModelResolution.NotReady -> Unit
-                        }
-                    }
-                    if (voskRecognizers.isEmpty() && sherpaSessions.isEmpty()) {
-                        mainHandler.post { speak("Model download koro Boss"); onModelNotReady("Model download koro Boss") }
-                        return@launch
-                    }
                     val record = AudioRecord(
                         MediaRecorder.AudioSource.VOICE_RECOGNITION, sampleRate,
-                        AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 4
+                        AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 16
                     )
                     if (record.state != AudioRecord.STATE_INITIALIZED) {
                         record.release()
@@ -294,6 +281,19 @@ class VoiceAgent(private val context: Context) {
                     record.startRecording()
                     _isListening.value = true
                     _partialText.value = ""
+                    for (lang in listOf("bn", "hi", "en")) {
+                        when (val r = modelDownloader.resolveModelForLanguage(lang)) {
+                            is OfflineModelResolution.SherpaZipformer ->
+                                SherpaReflectionSession.createOrNull(r, sampleRate)?.let { sherpaSessions[lang] = it }
+                            is OfflineModelResolution.VoskModelDir ->
+                                runCatching { val m = synchronized(cachedVoskModels) { cachedVoskModels.getOrPut(lang) { Model(r.rootDir.absolutePath) } }; voskRecognizers[lang] = Recognizer(m, sampleRate.toFloat()) }
+                            is OfflineModelResolution.NotReady -> Unit
+                        }
+                    }
+                    if (voskRecognizers.isEmpty() && sherpaSessions.isEmpty()) {
+                        mainHandler.post { speak("Model download koro Boss"); onModelNotReady("Model download koro Boss") }
+                        return@launch
+                    }
                     val shortBuf = ShortArray(1600)
                     val byteBuf = ByteArray(3200)
                     var speechHeardAt = 0L
