@@ -127,8 +127,8 @@ class FloatingBubbleService : Service() {
         // Exact 180px orb diameter + compact state pill directly underneath
         val orbSizePx = 180
         val pillSpacePx = (26 * density).toInt()
-        val windowW = maxOf(orbSizePx + 24, (96 * density).toInt())
-        val windowH = orbSizePx + pillSpacePx
+        val windowW = orbSizePx + 90
+        val windowH = orbSizePx + pillSpacePx + 64
 
         val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -331,6 +331,7 @@ class FloatingBubbleService : Service() {
         }
 
         init {
+            setLayerType(LAYER_TYPE_SOFTWARE, null)
             post(ticker)
         }
 
@@ -351,26 +352,39 @@ class FloatingBubbleService : Service() {
         override fun onDraw(canvas: Canvas) {
             val cx = width / 2f
             val r = (orbDiameterPx / 2f) - 8f
-            val cy = r + 8f
+            val cy = r + 34f
 
             val (outerColor, innerColor, pillLabel) = when (state) {
-                BubbleState.IDLE -> Triple(Color.parseColor("#7C3AED"), Color.parseColor("#E8B4A0"), "Idle")
-                BubbleState.LISTENING -> Triple(Color.parseColor("#DC2626"), Color.parseColor("#FCA5A5"), "Listening...")
-                BubbleState.THINKING -> Triple(Color.parseColor("#22D3EE"), Color.parseColor("#A5F3FC"), "Thinking...")
+                BubbleState.IDLE -> Triple(Color.parseColor("#00BFFF"), Color.parseColor("#7DF9FF"), "Idle")
+                BubbleState.LISTENING -> Triple(Color.parseColor("#00E5FF"), Color.parseColor("#B3F5FF"), "Listening...")
+                BubbleState.THINKING -> Triple(Color.parseColor("#2979FF"), Color.parseColor("#82B1FF"), "Thinking...")
             }
 
-            // 180px Black circle fill
-            canvas.drawCircle(cx, cy, r - 2f, bgPaint)
+            val pulse = if (state == BubbleState.LISTENING) waveLevel else 0.25f
+            val rr = r * (1f + pulse * 0.045f * abs(sin(phase)))
+            outerRingPaint.color = outerColor
+            outerRingPaint.setShadowLayer(26f, 0f, 0f, outerColor)
+            for (i in 0..2) {
+                val grow = ((phase * 9f + i * 15f) % 45f)
+                outerRingPaint.alpha = ((1f - grow / 45f) * 150f * pulse).toInt().coerceIn(0, 255)
+                outerRingPaint.strokeWidth = 3f
+                canvas.drawCircle(cx, cy, rr + 5f + grow, outerRingPaint)
+            }
+            outerRingPaint.strokeWidth = 6f
+            canvas.drawCircle(cx, cy, rr - 2f, bgPaint)
 
             // Double neon glowing rings
             outerRingPaint.color = outerColor
             outerRingPaint.alpha = 205
-            canvas.drawCircle(cx, cy, r, outerRingPaint)
+            canvas.drawCircle(cx, cy, rr, outerRingPaint)
 
             innerRingPaint.color = innerColor
             innerRingPaint.alpha = 240
-            canvas.drawCircle(cx, cy, r - 9f, innerRingPaint)
+            canvas.drawCircle(cx, cy, rr - 9f, innerRingPaint)
 
+            micPaint.color = outerColor
+            micPaint.setShadowLayer(18f, 0f, 0f, outerColor)
+            micStrokePaint.color = outerColor
             // Mic icon + mini waveform inside orb
             val micW = r * 0.21f
             val micH = r * 0.32f
@@ -395,7 +409,8 @@ class FloatingBubbleService : Service() {
                 micStrokePaint
             )
 
-            wavePaint.color = innerColor
+            wavePaint.color = Color.parseColor("#FF2E9E")
+            wavePaint.setShadowLayer(12f, 0f, 0f, Color.parseColor("#FF2E9E"))
             val bars = 5
             val barSpacing = r * 0.19f
             val startBarX = cx - ((bars - 1) * barSpacing) / 2f
@@ -408,7 +423,7 @@ class FloatingBubbleService : Service() {
             }
 
             // Small pill label underneath the 180px orb
-            val pillTop = (orbDiameterPx - 2).toFloat()
+            val pillTop = cy + r + 16f
             val pillBottom = height - 4f
             val textW = pillTextPaint.measureText(pillLabel)
             val pillHalfW = (textW / 2f + 12f * density).coerceAtMost(width / 2f - 4f)

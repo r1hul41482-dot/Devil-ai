@@ -129,7 +129,7 @@ fun HomeScreen(
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(RuqaiyaColors.Violet.copy(alpha = 0.28f), Color.Transparent),
+                    colors = listOf(RuqaiyaColors.NeonBlue.copy(alpha = 0.30f), Color.Transparent),
                     center = Offset(size.width * 0.5f, size.height * 0.16f),
                     radius = size.width * 0.72f
                 ),
@@ -138,12 +138,16 @@ fun HomeScreen(
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(RuqaiyaColors.RoseGold.copy(alpha = 0.16f), Color.Transparent),
+                    colors = listOf(RuqaiyaColors.NeonPink.copy(alpha = 0.12f), Color.Transparent),
                     center = Offset(size.width * 0.5f, size.height * 0.45f),
                     radius = size.width * 0.65f
                 ),
                 center = Offset(size.width * 0.5f, size.height * 0.45f),
                 radius = size.width * 0.65f
+            )
+            drawRect(
+                color = RuqaiyaColors.NeonBlue.copy(alpha = if (isListening || isSpeaking) 0.35f + voiceLevel * 0.5f else 0.18f),
+                style = Stroke(width = 7f)
             )
         }
 
@@ -253,13 +257,13 @@ fun HomeScreen(
             // Center 190dp Mic Orb: black center, double violet/rose-gold glowing rings + shadow, 72dp white mic, horizontal light line
             Box(
                 modifier = Modifier
-                    .scale(pulseScale)
+                    .scale(pulseScale * (1f + voiceLevel * 0.07f))
                     .size(190.dp)
                     .shadow(
                         elevation = 22.dp,
                         shape = CircleShape,
-                        ambientColor = if (isListening) RuqaiyaColors.Red else RuqaiyaColors.Violet,
-                        spotColor = if (isListening) RuqaiyaColors.Red else RuqaiyaColors.RoseGold
+                        ambientColor = RuqaiyaColors.NeonBlue,
+                        spotColor = RuqaiyaColors.NeonBlue
                     )
                     .clip(CircleShape)
                     .clickable { onOpenMicSheet() },
@@ -274,8 +278,7 @@ fun HomeScreen(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                if (isListening) RuqaiyaColors.Red.copy(alpha = 0.55f)
-                                else RuqaiyaColors.Violet.copy(alpha = 0.45f),
+                                RuqaiyaColors.NeonBlue.copy(alpha = 0.45f + voiceLevel * 0.4f),
                                 Color.Transparent
                             ),
                             center = Offset(cx, cy),
@@ -285,6 +288,15 @@ fun HomeScreen(
                         center = Offset(cx, cy)
                     )
 
+                    for (i in 0..2) {
+                        val grow = ((wavePhase / 6.283f) * 34f + i * 12f) % 36f
+                        drawCircle(
+                            color = RuqaiyaColors.NeonBlue.copy(alpha = (1f - grow / 36f) * (0.15f + voiceLevel * 0.55f)),
+                            radius = r - 16f + grow,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 3f)
+                        )
+                    }
                     // Solid black orb center
                     drawCircle(
                         color = Color(0xFF05030A),
@@ -294,11 +306,7 @@ fun HomeScreen(
 
                     // Outer violet-to-rose-gold ring
                     drawCircle(
-                        brush = if (isListening) {
-                            Brush.linearGradient(listOf(RuqaiyaColors.Red, Color(0xFFFCA5A5)))
-                        } else {
-                            Brush.linearGradient(listOf(RuqaiyaColors.Violet, RuqaiyaColors.RoseGold))
-                        },
+                        brush = Brush.linearGradient(listOf(RuqaiyaColors.NeonBlue, Color(0xFF7DF9FF))),
                         radius = r - 12f,
                         center = Offset(cx, cy),
                         style = Stroke(width = 5.5f)
@@ -306,11 +314,7 @@ fun HomeScreen(
 
                     // Inner rose-gold-to-violet ring
                     drawCircle(
-                        brush = if (isListening) {
-                            Brush.linearGradient(listOf(Color(0xFFFCA5A5), RuqaiyaColors.Red))
-                        } else {
-                            Brush.linearGradient(listOf(RuqaiyaColors.RoseGold, RuqaiyaColors.Violet))
-                        },
+                        brush = Brush.linearGradient(listOf(Color(0xFF7DF9FF), RuqaiyaColors.NeonBlue)),
                         radius = r - 24f,
                         center = Offset(cx, cy),
                         style = Stroke(width = 2.8f)
@@ -321,9 +325,9 @@ fun HomeScreen(
                         brush = Brush.horizontalGradient(
                             listOf(
                                 Color.Transparent,
-                                RuqaiyaColors.Violet,
+                                RuqaiyaColors.NeonBlue,
                                 Color.White,
-                                RuqaiyaColors.RoseGold,
+                                RuqaiyaColors.NeonBlue,
                                 Color.Transparent
                             )
                         ),
@@ -337,7 +341,7 @@ fun HomeScreen(
                 Icon(
                     imageVector = Icons.Default.Mic,
                     contentDescription = "Tap to Talk",
-                    tint = Color.White,
+                    tint = RuqaiyaColors.NeonBlue,
                     modifier = Modifier.size(72.dp)
                 )
             }
@@ -501,8 +505,8 @@ private fun VoiceWaveformBars(
                     .clip(RoundedCornerShape(4.dp))
                     .background(
                         Brush.verticalGradient(
-                            if (isActive) listOf(RuqaiyaColors.Cyan, RuqaiyaColors.Violet)
-                            else listOf(RuqaiyaColors.RoseGold, RuqaiyaColors.Violet)
+                            if (isActive) listOf(RuqaiyaColors.NeonPink, Color(0xFFFF7AC3))
+                            else listOf(RuqaiyaColors.NeonPink.copy(alpha = 0.55f), RuqaiyaColors.NeonBlue)
                         )
                     )
             )

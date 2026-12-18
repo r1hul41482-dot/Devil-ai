@@ -24,6 +24,8 @@ object RuqaiyaColors {
     val Violet = Color(0xFF7C3AED)
     val RoseGold = Color(0xFFE8B4A0)
     val Cyan = Color(0xFF22D3EE)
+    val NeonBlue = Color(0xFF00BFFF)
+    val NeonPink = Color(0xFFFF2E9E)
     val Red = Color(0xFFDC2626)
     val GreenOnline = Color(0xFF22C55E)
     val TextPrimary = Color(0xFFF8FAFC)
