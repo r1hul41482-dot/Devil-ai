@@ -256,17 +256,25 @@ class FloatingBubbleService : Service() {
     }
 
     private fun processSpokenQuery(spoken: String) {
-        suppressMic()
+        val va = voiceAgent ?: return
+        va.inputSuppressed = true
+        setState(BubbleState.THINKING)
         var done = false
-        val timeout = scope.launch {
+        fun resume() {
+            if (!callActive) return
+            va.inputSuppressed = false
+            setState(BubbleState.LISTENING)
+        }
+        val timeout = serviceScope.launch {
             kotlinx.coroutines.delay(20000)
-            if (!done) { done = true; resumeMic() }
+            if (!done) { done = true; resume() }
         }
         agentManager.sendChatOrCommand(spoken) { reply ->
             if (!done) {
                 done = true
                 timeout.cancel()
-                scope.launch { speakAndResume(reply) }
+                setState(BubbleState.SPEAKING)
+                va.speak(reply) { resume() }
             }
         }
     }
