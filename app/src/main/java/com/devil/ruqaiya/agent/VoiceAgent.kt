@@ -183,11 +183,6 @@ class VoiceAgent(private val context: Context) {
 
     @Volatile var inputSuppressed: Boolean = false
 
-    fun stopSpeaking() {
-        runCatching { tts?.stop() }
-        _isSpeaking.value = false
-    }
-
     fun setMuted(muted: Boolean) {
         _isMuted.value = muted
         if (muted) {
