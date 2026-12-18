@@ -261,6 +261,7 @@ class VoiceAgent(private val context: Context) {
                 ).coerceAtLeast(4096)
 
                 val voskRecognizers = mutableMapOf<String, Recognizer>()
+                val voskGrammar = mutableMapOf<String, Recognizer>()
                 val sherpaSessions = mutableMapOf<String, SherpaReflectionSession>()
                 var recordRef: AudioRecord? = null
                 try {
@@ -286,7 +287,9 @@ class VoiceAgent(private val context: Context) {
                             is OfflineModelResolution.SherpaZipformer ->
                                 SherpaReflectionSession.createOrNull(r, sampleRate)?.let { sherpaSessions[lang] = it }
                             is OfflineModelResolution.VoskModelDir ->
-                                runCatching { val m = synchronized(cachedVoskModels) { cachedVoskModels.getOrPut(lang) { Model(r.rootDir.absolutePath) } }; voskRecognizers[lang] = Recognizer(m, sampleRate.toFloat()) }
+                                runCatching { val m = synchronized(cachedVoskModels) { cachedVoskModels.getOrPut(lang) { Model(r.rootDir.absolutePath) } }; voskRecognizers[lang] = Recognizer(m, sampleRate.toFloat())
+                                val grammar = "[\"টর্চ জ্বালাও\",\"টর্চ বন্ধ করো\",\"হোয়াটসঅ্যাপ খোলো\",\"ইউটিউব খোলো\",\"ক্যামেরা খোলো\",\"স্ক্রিন পড়ো\",\"উপরে যাও\",\"নিচে যাও\",\"কল করো\",\"মেসেজ পাঠাও\",\"ব্যাটারি কত\",\"কয়টা বাজে\",\"আজ তারিখ কত\",\"ওয়াইফাই চালু করো\",\"ব্লুটুথ চালু করো\",\"[unk]\"]"
+                                runCatching { voskGrammar[lang] = Recognizer(m, sampleRate.toFloat(), grammar) } }
                             is OfflineModelResolution.NotReady -> Unit
                         }
                     }
@@ -305,7 +308,7 @@ class VoiceAgent(private val context: Context) {
                         if (readShorts <= 0) continue
                         var sumSq = 0.0
                         for (i in 0 until readShorts) {
-                            val boosted = (shortBuf[i] * 2).coerceIn(-32768, 32767)
+                            val boosted = (shortBuf[i] * 3 / 2).coerceIn(-32768, 32767)
                             shortBuf[i] = boosted.toShort()
                             val v = boosted / 32768.0
                             sumSq += v * v
@@ -333,6 +336,12 @@ class VoiceAgent(private val context: Context) {
                             } else {
                                 val partial = runCatching { JSONObject(rec.partialResult).optString("partial").trim() }.getOrDefault("")
                                 if (partial.length > _partialText.value.length) _partialText.value = partial
+                            }
+                        }
+                        for ((lang, rec) in voskGrammar) {
+                            if (rec.acceptWaveForm(byteBuf, readShorts * 2)) {
+                                val g = runCatching { JSONObject(rec.result).optString("text").trim() }.getOrDefault("")
+                                if (g.isNotBlank() && !g.contains("[unk]")) finalText = g
                             }
                         }
                         for ((lang, session) in sherpaSessions) {
@@ -374,6 +383,7 @@ class VoiceAgent(private val context: Context) {
                     runCatching { recordRef?.stop(); recordRef?.release() }
                     if (activeAudioRecord === recordRef) activeAudioRecord = null
                     voskRecognizers.values.forEach { runCatching { it.close() } }
+                    voskGrammar.values.forEach { runCatching { it.close() } }
                     sherpaSessions.values.forEach { runCatching { it.release() } }
                 }
             }
