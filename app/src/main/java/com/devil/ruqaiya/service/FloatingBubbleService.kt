@@ -51,12 +51,13 @@ import kotlin.math.sin
  */
 class FloatingBubbleService : Service() {
 
-    enum class BubbleState { IDLE, LISTENING, THINKING }
+    enum class BubbleState { IDLE, LISTENING, THINKING, SPEAKING }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val mainHandler = Handler(Looper.getMainLooper())
     private var windowManager: WindowManager? = null
     private var bubbleView: RuqaiyaFloatingBubbleView? = null
+    private var edgeView: EdgeGlowView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
 
     private lateinit var dataStore: DataStoreManager
@@ -192,10 +193,21 @@ class FloatingBubbleService : Service() {
 
         bubbleView = view
         runCatching { wm.addView(view, params) }
+        val edge = EdgeGlowView(this)
+        val edgeParams = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            overlayType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        )
+        edgeView = edge
+        runCatching { wm.addView(edge, edgeParams) }
 
         serviceScope.launch {
             voiceAgent?.voiceLevel?.collect { lvl ->
                 bubbleView?.updateWaveLevel(lvl)
+                edgeView?.updateLevel(lvl)
             }
         }
     }
@@ -214,6 +226,7 @@ class FloatingBubbleService : Service() {
         setState(BubbleState.LISTENING)
         va.startSingleTapListening(
             onFinalResult = { spoken ->
+                if (currentState == BubbleState.SPEAKING || currentState == BubbleState.THINKING) return@startSingleTapListening
                 processSpokenQuery(spoken)
             },
             onStatusMessage = { msg ->
@@ -246,9 +259,10 @@ class FloatingBubbleService : Service() {
                     if (aiReply.contains("Boss", ignoreCase = true)) aiReply else "Boss, $aiReply"
                 }
             }
+            setState(BubbleState.SPEAKING)
             va.speak(reply) {
                 setState(BubbleState.IDLE)
-                WakeWordService.resumeIfRunning(applicationContext)
+                onBubbleTapped()
             }
         }
     }
@@ -257,6 +271,7 @@ class FloatingBubbleService : Service() {
         currentState = state
         mainHandler.post {
             bubbleView?.setBubbleState(state)
+            edgeView?.setEdgeState(state)
         }
     }
 
@@ -265,6 +280,7 @@ class FloatingBubbleService : Service() {
         voiceAgent?.release()
         runCatching {
             bubbleView?.let { windowManager?.removeViewImmediate(it) }
+            edgeView?.let { windowManager?.removeViewImmediate(it) }
         }
         bubbleView = null
         serviceScope.cancel()
@@ -358,9 +374,10 @@ class FloatingBubbleService : Service() {
                 BubbleState.IDLE -> Triple(Color.parseColor("#00BFFF"), Color.parseColor("#7DF9FF"), "Idle")
                 BubbleState.LISTENING -> Triple(Color.parseColor("#00E5FF"), Color.parseColor("#B3F5FF"), "Listening...")
                 BubbleState.THINKING -> Triple(Color.parseColor("#2979FF"), Color.parseColor("#82B1FF"), "Thinking...")
+                BubbleState.SPEAKING -> Triple(Color.parseColor("#00BFFF"), Color.parseColor("#7DF9FF"), "Speaking...")
             }
 
-            val pulse = if (state == BubbleState.LISTENING) waveLevel else 0.25f
+            val pulse = if (state == BubbleState.LISTENING || state == BubbleState.SPEAKING) maxOf(waveLevel, 0.45f + 0.35f * abs(sin(phase * 1.7f))) else 0.25f
             val rr = r * (1f + pulse * 0.045f * abs(sin(phase)))
             outerRingPaint.color = outerColor
             outerRingPaint.setShadowLayer(26f, 0f, 0f, outerColor)
@@ -386,8 +403,8 @@ class FloatingBubbleService : Service() {
             micPaint.setShadowLayer(18f, 0f, 0f, outerColor)
             micStrokePaint.color = outerColor
             // Mic icon + mini waveform inside orb
-            val micW = r * 0.21f
-            val micH = r * 0.32f
+            val micW = r * 0.27f
+            val micH = r * 0.44f
             val micTop = cy - r * 0.44f
             canvas.drawRoundRect(
                 cx - micW,
@@ -416,7 +433,7 @@ class FloatingBubbleService : Service() {
             val startBarX = cx - ((bars - 1) * barSpacing) / 2f
             val baseWaveY = cy + r * 0.36f
             for (i in 0 until bars) {
-                val ampBoost = if (state == BubbleState.IDLE) 0.35f else waveLevel
+                val ampBoost = if (state == BubbleState.IDLE) 0.35f else maxOf(waveLevel, 0.5f + 0.4f * abs(sin(phase * 1.3f)))
                 val h = (r * 0.14f) * (0.4f + abs(sin(phase + i * 0.9f)) * ampBoost * 1.6f)
                 val bx = startBarX + i * barSpacing
                 canvas.drawLine(bx, baseWaveY - h, bx, baseWaveY + h, wavePaint)
@@ -436,6 +453,34 @@ class FloatingBubbleService : Service() {
 
             val baselineY = pillRect.centerY() - ((pillTextPaint.descent() + pillTextPaint.ascent()) / 2f)
             canvas.drawText(pillLabel, cx, baselineY, pillTextPaint)
+        }
+    }
+
+    private class EdgeGlowView(context: Context) : View(context) {
+        private var level: Float = 0f
+        private var edgeState: BubbleState = BubbleState.IDLE
+        private var phase: Float = 0f
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = Color.parseColor("#00BFFF")
+        }
+        private val ticker = object : Runnable {
+            override fun run() { phase += 0.3f; invalidate(); postDelayed(this, 60L) }
+        }
+        init { setLayerType(LAYER_TYPE_SOFTWARE, null); post(ticker) }
+        override fun onDetachedFromWindow() { removeCallbacks(ticker); super.onDetachedFromWindow() }
+        fun updateLevel(l: Float) { level = l.coerceIn(0f, 1f) }
+        fun setEdgeState(s: BubbleState) { edgeState = s; invalidate() }
+        override fun onDraw(canvas: Canvas) {
+            val active = edgeState == BubbleState.LISTENING || edgeState == BubbleState.SPEAKING
+            val amt = if (active) maxOf(level, 0.45f + 0.3f * abs(sin(phase))) else 0.12f
+            paint.setShadowLayer(38f, 0f, 0f, Color.parseColor("#00BFFF"))
+            for (i in 0..2) {
+                paint.alpha = ((0.55f - i * 0.16f) * amt * 255f).toInt().coerceIn(0, 255)
+                paint.strokeWidth = 5f + i * 9f
+                val inset = 3f + i * 7f
+                canvas.drawRoundRect(inset, inset, width - inset, height - inset, 42f, 42f, paint)
+            }
         }
     }
 
