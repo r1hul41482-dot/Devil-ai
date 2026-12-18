@@ -68,7 +68,7 @@ class WakeWordService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_PAUSE_FOR_BUBBLE -> {
-                voiceAgent?.stopListening()
+                voiceAgent?.stopWakeListeningOnly()
             }
             ACTION_RESUME_WAKE -> {
                 if (!handlingCommand) {

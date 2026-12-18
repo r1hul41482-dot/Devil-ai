@@ -78,6 +78,7 @@ class VoiceAgent(private val context: Context) {
     // Offline AudioRecord job (Vosk / Sherpa-ONNX)
     private var offlineListenJob: Job? = null
     private var activeAudioRecord: AudioRecord? = null
+    @Volatile var continuousWakeActive: Boolean = false
     private val cachedVoskModels = mutableMapOf<String, Model>()
     private val activeSessionFlag = AtomicBoolean(false)
 
@@ -205,6 +206,7 @@ class VoiceAgent(private val context: Context) {
         onTranscript: (String) -> Unit,
         onModelNotReady: (String) -> Unit
     ) {
+        continuousWakeActive = continuousWakeMode
         if (_isMuted.value) return
         val hasMicPerm = ContextCompat.checkSelfPermission(
             context,
@@ -453,6 +455,10 @@ class VoiceAgent(private val context: Context) {
                 destroySingleTapRecognizerOnly()
             }
         }
+    }
+
+    fun stopWakeListeningOnly() {
+        if (continuousWakeActive) stopListening()
     }
 
     fun stopListening() {

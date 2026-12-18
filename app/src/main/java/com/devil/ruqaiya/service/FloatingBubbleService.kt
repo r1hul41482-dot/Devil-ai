@@ -126,9 +126,9 @@ class FloatingBubbleService : Service() {
 
         val density = resources.displayMetrics.density
         // Exact 180px orb diameter + compact state pill directly underneath
-        val orbSizePx = 180
+        val orbSizePx = 120
         val pillSpacePx = (26 * density).toInt()
-        val windowW = orbSizePx + 90
+        val windowW = orbSizePx + 56
         val windowH = orbSizePx + pillSpacePx + 64
 
         val overlayType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -198,9 +198,12 @@ class FloatingBubbleService : Service() {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             overlayType,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         )
+        edgeParams.gravity = Gravity.TOP or Gravity.START
+        edgeParams.x = 0
+        edgeParams.y = 0
         edgeView = edge
         runCatching { wm.addView(edge, edgeParams) }
 
@@ -403,38 +406,40 @@ class FloatingBubbleService : Service() {
             micPaint.setShadowLayer(18f, 0f, 0f, outerColor)
             micStrokePaint.color = outerColor
             // Mic icon + mini waveform inside orb
-            val micW = r * 0.27f
-            val micH = r * 0.44f
-            val micTop = cy - r * 0.44f
+            val micW = r * 0.16f
+            val micH = r * 0.52f
+            val micTop = cy - r * 0.54f
             canvas.drawRoundRect(
                 cx - micW,
                 micTop,
                 cx + micW,
-                micTop + micH * 1.38f,
+                micTop + micH * 1.15f,
                 micW,
                 micW,
                 micPaint
             )
             canvas.drawArc(
-                cx - micW * 1.45f,
+                cx - micW * 2.1f,
                 micTop + micH * 0.42f,
-                cx + micW * 1.45f,
-                micTop + micH * 1.68f,
+                cx + micW * 2.1f,
+                micTop + micH * 1.55f,
                 0f,
                 180f,
                 false,
                 micStrokePaint
             )
 
+            canvas.drawLine(cx, cy + r * 0.27f, cx, cy + r * 0.42f, micStrokePaint)
+            canvas.drawLine(cx - micW * 1.5f, cy + r * 0.42f, cx + micW * 1.5f, cy + r * 0.42f, micStrokePaint)
             wavePaint.color = Color.parseColor("#FF2E9E")
             wavePaint.setShadowLayer(12f, 0f, 0f, Color.parseColor("#FF2E9E"))
             val bars = 5
             val barSpacing = r * 0.19f
             val startBarX = cx - ((bars - 1) * barSpacing) / 2f
-            val baseWaveY = cy + r * 0.36f
+            val baseWaveY = cy + r * 0.66f
             for (i in 0 until bars) {
                 val ampBoost = if (state == BubbleState.IDLE) 0.35f else maxOf(waveLevel, 0.5f + 0.4f * abs(sin(phase * 1.3f)))
-                val h = (r * 0.14f) * (0.4f + abs(sin(phase + i * 0.9f)) * ampBoost * 1.6f)
+                val h = (r * 0.07f) * (0.4f + abs(sin(phase + i * 0.9f)) * ampBoost * 1.6f)
                 val bx = startBarX + i * barSpacing
                 canvas.drawLine(bx, baseWaveY - h, bx, baseWaveY + h, wavePaint)
             }
