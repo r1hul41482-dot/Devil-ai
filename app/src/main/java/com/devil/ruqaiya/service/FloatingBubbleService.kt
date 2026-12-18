@@ -50,6 +50,8 @@ import kotlin.math.sin
  * - Tap bubble = one clean voice command session (no continuous loop ANR)
  */
 class FloatingBubbleService : Service() {
+    private val agentManager by lazy { com.devil.ruqaiya.agent.AgentManager(application) }
+
 
     enum class BubbleState { IDLE, LISTENING, THINKING, SPEAKING }
 
@@ -254,39 +256,17 @@ class FloatingBubbleService : Service() {
     }
 
     private fun processSpokenQuery(spoken: String) {
-        val va = voiceAgent ?: return
-        if (!callActive) return
-        va.inputSuppressed = true
-        setState(BubbleState.THINKING)
-        serviceScope.launch {
-            val reply = withContext(Dispatchers.IO) {
-                val snap = dataStore.getSnapshotOnce()
-                db.chatDao().insert(ChatMessageEntity(role = "user", content = spoken))
-                val direct = brainAgent.extractAndSaveDevilBrainMemory(spoken)
-                if (direct != null) {
-                    direct
-                } else {
-                    val (aiReply, modelUsed) = brainAgent.askAiWithFailover(
-                        userMessage = spoken,
-                        assistant = snap.assistant,
-                        keys = snap.keys
-                    )
-                    db.chatDao().insert(
-                        ChatMessageEntity(role = "assistant", content = aiReply, modelUsed = modelUsed)
-                    )
-                    if (aiReply.contains("Boss", ignoreCase = true)) aiReply else "Boss, $aiReply"
-                }
-            }
-            if (!callActive) return@launch
-            setState(BubbleState.SPEAKING)
-            va.speak(reply) {
-                // Or awaj er sesh echo ta par hote dao, tarpor suno. Mic restart hobe na.
-                mainHandler.postDelayed({
-                    if (callActive) {
-                        va.inputSuppressed = false
-                        setState(BubbleState.LISTENING)
-                    }
-                }, 700L)
+        suppressMic()
+        var done = false
+        val timeout = scope.launch {
+            kotlinx.coroutines.delay(20000)
+            if (!done) { done = true; resumeMic() }
+        }
+        agentManager.sendChatOrCommand(spoken) { reply ->
+            if (!done) {
+                done = true
+                timeout.cancel()
+                scope.launch { speakAndResume(reply) }
             }
         }
     }

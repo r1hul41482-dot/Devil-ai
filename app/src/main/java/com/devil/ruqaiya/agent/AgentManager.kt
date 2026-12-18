@@ -178,7 +178,11 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
 
     fun announce(message: String, speakToo: Boolean = true) {
         Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
-        if (speakToo) {
+        val cb = pendingVoiceReply
+        if (cb != null) {
+            pendingVoiceReply = null
+            cb(message)
+        } else if (speakToo) {
             voiceAgent.speak(message)
         }
     }
@@ -262,7 +266,10 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
     }
 
     // Master Chat + 30 Agent Voice/Text Command Router
-    fun sendChatOrCommand(rawInput: String) {
+    private var pendingVoiceReply: ((String) -> Unit)? = null
+
+    fun sendChatOrCommand(rawInput: String, onVoiceReply: ((String) -> Unit)? = null) {
+        if (onVoiceReply != null) pendingVoiceReply = onVoiceReply
         val text = rawInput.trim()
         if (text.isBlank()) return
         val lower = text.lowercase()
@@ -406,7 +413,13 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
         db.chatDao().insert(
             ChatMessageEntity(role = "assistant", content = reply, modelUsed = modelUsed)
         )
-        voiceAgent.speak(reply)
+        val cb = pendingVoiceReply
+        if (cb != null) {
+            pendingVoiceReply = null
+            cb(reply)
+        } else {
+            voiceAgent.speak(reply)
+        }
     }
 
     fun regenerateLastChat() {
