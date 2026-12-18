@@ -67,6 +67,8 @@ class FloatingBubbleService : Service() {
 
     @Volatile
     private var currentState: BubbleState = BubbleState.IDLE
+    @Volatile
+    private var callActive: Boolean = false
 
     override fun onCreate() {
         super.onCreate()
@@ -221,39 +223,40 @@ class FloatingBubbleService : Service() {
 
     private fun onBubbleTapped() {
         val va = voiceAgent ?: return
-        if (currentState == BubbleState.LISTENING) {
+        if (callActive) {
+            // Call end tap: ekmatro ekhanei mic off hobe
+            callActive = false
+            va.inputSuppressed = false
+            va.stopSpeaking()
             va.stopListening()
             setState(BubbleState.IDLE)
             WakeWordService.resumeIfRunning(applicationContext)
             return
         }
-        if (currentState == BubbleState.THINKING) return
-
+        callActive = true
+        va.inputSuppressed = false
         WakeWordService.pauseIfRunning(applicationContext)
         setState(BubbleState.LISTENING)
         va.startSingleTapListening(
+            continuousConversation = true,
             onFinalResult = { spoken ->
                 if (currentState == BubbleState.SPEAKING || currentState == BubbleState.THINKING) return@startSingleTapListening
                 processSpokenQuery(spoken)
             },
             onStatusMessage = { msg ->
-                if (msg.contains("Model download") || msg.contains("Mic error")) {
-                    Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
-                    setState(BubbleState.IDLE)
-                    WakeWordService.resumeIfRunning(applicationContext)
-                } else {
-                    // Na bujhle theme jabe na, abar sunbe
-                    setState(BubbleState.IDLE)
-                    mainHandler.postDelayed({
-                        if (currentState == BubbleState.IDLE) onBubbleTapped()
-                    }, 1200L)
-                }
+                callActive = false
+                va.inputSuppressed = false
+                Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
+                setState(BubbleState.IDLE)
+                WakeWordService.resumeIfRunning(applicationContext)
             }
         )
     }
 
     private fun processSpokenQuery(spoken: String) {
         val va = voiceAgent ?: return
+        if (!callActive) return
+        va.inputSuppressed = true
         setState(BubbleState.THINKING)
         serviceScope.launch {
             val reply = withContext(Dispatchers.IO) {
@@ -274,10 +277,16 @@ class FloatingBubbleService : Service() {
                     if (aiReply.contains("Boss", ignoreCase = true)) aiReply else "Boss, $aiReply"
                 }
             }
+            if (!callActive) return@launch
             setState(BubbleState.SPEAKING)
             va.speak(reply) {
-                setState(BubbleState.IDLE)
-                onBubbleTapped()
+                // Or awaj er sesh echo ta par hote dao, tarpor suno. Mic restart hobe na.
+                mainHandler.postDelayed({
+                    if (callActive) {
+                        va.inputSuppressed = false
+                        setState(BubbleState.LISTENING)
+                    }
+                }, 700L)
             }
         }
     }

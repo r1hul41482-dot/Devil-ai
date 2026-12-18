@@ -181,6 +181,13 @@ class VoiceAgent(private val context: Context) {
         }
     }
 
+    @Volatile var inputSuppressed: Boolean = false
+
+    fun stopSpeaking() {
+        runCatching { tts?.stop() }
+        _isSpeaking.value = false
+    }
+
     fun setMuted(muted: Boolean) {
         _isMuted.value = muted
         if (muted) {
@@ -204,9 +211,10 @@ class VoiceAgent(private val context: Context) {
     fun startOfflineWakeOrCommandLoop(
         continuousWakeMode: Boolean,
         onTranscript: (String) -> Unit,
-        onModelNotReady: (String) -> Unit
+        onModelNotReady: (String) -> Unit,
+        wakeMode: Boolean = continuousWakeMode
     ) {
-        continuousWakeActive = continuousWakeMode
+        continuousWakeActive = wakeMode
         if (_isMuted.value) return
         val hasMicPerm = ContextCompat.checkSelfPermission(
             context,
@@ -307,6 +315,15 @@ class VoiceAgent(private val context: Context) {
                             byteBuf[i * 2] = (boosted and 0xFF).toByte()
                             byteBuf[i * 2 + 1] = ((boosted shr 8) and 0xFF).toByte()
                         }
+                        if (inputSuppressed) {
+                            voskRecognizers.values.forEach { runCatching { it.reset() } }
+                            sherpaSessions.values.forEach { runCatching { it.reset() } }
+                            _voiceLevel.value = 0f
+                            _partialText.value = ""
+                            speechHeardAt = 0L
+                            lastLoudAt = System.currentTimeMillis()
+                            continue
+                        }
                         val rms = sqrt(sumSq / readShorts).toFloat()
                         _voiceLevel.value = (rms * 3f).coerceIn(0f, 1f)
                         val now = System.currentTimeMillis()
@@ -362,7 +379,8 @@ class VoiceAgent(private val context: Context) {
      */
     fun startSingleTapListening(
         onFinalResult: (String) -> Unit,
-        onStatusMessage: ((String) -> Unit)? = null
+        onStatusMessage: ((String) -> Unit)? = null,
+        continuousConversation: Boolean = false
     ) {
         if (_isMuted.value) {
             _isMuted.value = false
@@ -373,9 +391,10 @@ class VoiceAgent(private val context: Context) {
 
         if (modelDownloader.isAnyModelReady()) {
             startOfflineWakeOrCommandLoop(
-                continuousWakeMode = false,
+                continuousWakeMode = continuousConversation,
+                wakeMode = false,
                 onTranscript = { text ->
-                    stopListening()
+                    if (!continuousConversation) stopListening()
                     onFinalResult(text)
                 },
                 onModelNotReady = { msg -> onStatusMessage?.invoke(msg) }
