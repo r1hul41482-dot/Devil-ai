@@ -50,7 +50,7 @@ class GeminiLiveAgent(private val context: Context) {
             "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + apiKey.trim()
         ).build()
         ws = client.newWebSocket(req, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.send(setupJson().toString()) }
+            override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.send(setupJson(model).toString()) }
             override fun onMessage(webSocket: WebSocket, text: String) { handle(text) }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 stop("Live fail Boss: " + (runCatching { response?.body?.string() }.getOrNull()?.take(160) ?: t.message ?: response?.code))
@@ -76,7 +76,7 @@ class GeminiLiveAgent(private val context: Context) {
             .put("parameters", JSONObject().put("type", "OBJECT").put("properties", p).put("required", req))
     }
 
-    private fun setupJson(): JSONObject {
+    private fun setupJson(model: String): JSONObject {
         val tools = JSONArray()
             .put(tool("open_app", "Open an Android app by English name like whatsapp, youtube, facebook, gallery, settings", "name" to "STRING"))
             .put(tool("whatsapp_search", "Open WhatsApp and search a contact name, does not send anything", "name" to "STRING"))
