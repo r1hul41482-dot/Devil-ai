@@ -263,7 +263,9 @@ private fun RuqaiyaRoot(agentManager: AgentManager) {
 
         ModalBottomSheet(
             onDismissRequest = {
-                agentManager.voiceAgent.stopListening()
+                agentManager.voiceAgent.stopLive()
+                agentManager.voiceAgent.stopLive()
+                            agentManager.voiceAgent.stopListening()
                 showCallSheet = false
             },
             containerColor = RuqaiyaColors.Background

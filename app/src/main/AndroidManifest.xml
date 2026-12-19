@@ -63,6 +63,12 @@
             android:foregroundServiceType="microphone" />
 
         <service
+            android:name=".service.LiveVoiceService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <service
             android:name=".service.RuqaiyaAccessibilityService"
             android:exported="true"
             android:label="@string/accessibility_service_label"

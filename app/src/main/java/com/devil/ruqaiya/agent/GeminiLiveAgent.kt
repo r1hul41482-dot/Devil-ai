@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import androidx.core.content.ContextCompat
+import android.content.Intent
+import com.devil.ruqaiya.service.LiveVoiceService
 import com.devil.ruqaiya.service.RuqaiyaAccessibilityService
 import okhttp3.*
 import org.json.JSONArray
@@ -24,7 +26,16 @@ class GeminiLiveAgent(private val context: Context) {
     private var record: AudioRecord? = null
     private var track: AudioTrack? = null
     val running = AtomicBoolean(false)
+    @Volatile var busy = false
+    @Volatile var muted = false
+    companion object { @Volatile var active: GeminiLiveAgent? = null }
     var onStatus: ((String) -> Unit)? = null
+
+    fun setMuted(m: Boolean) {
+        muted = m
+        if (m) ws?.send(JSONObject().put("realtimeInput", JSONObject().put("audioStreamEnd", true)).toString())
+        onStatus?.invoke(if (m) "Mic mute Boss" else "Mic on Boss, shunchi")
+    }
 
     fun toggle(apiKey: String) { if (running.get()) stop("Live bondho Boss") else start(apiKey) }
 
@@ -32,7 +43,9 @@ class GeminiLiveAgent(private val context: Context) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             onStatus?.invoke("Mic permission dao Boss"); return
         }
-        running.set(true); onStatus?.invoke("Ruqaiya Live connect hocche Boss...")
+        running.set(true); busy = false; muted = false; active = this
+        runCatching { context.startForegroundService(Intent(context, LiveVoiceService::class.java)) }
+        onStatus?.invoke("Ruqaiya Live connect hocche Boss...")
         val req = Request.Builder().url(
             "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + apiKey.trim()
         ).build()
@@ -51,6 +64,8 @@ class GeminiLiveAgent(private val context: Context) {
         runCatching { record?.stop(); record?.release() }; record = null
         runCatching { track?.pause(); track?.flush(); track?.release() }; track = null
         runCatching { ws?.close(1000, "bye") }; ws = null
+        if (active === this) active = null
+        runCatching { context.stopService(Intent(context, LiveVoiceService::class.java)) }
         msg?.let { main.post { onStatus?.invoke(it) } }
     }
 
@@ -96,6 +111,9 @@ class GeminiLiveAgent(private val context: Context) {
             startMic(); startSpeaker(); return
         }
         root.optJSONObject("toolCall")?.optJSONArray("functionCalls")?.let { calls ->
+            busy = true
+            ws?.send(JSONObject().put("realtimeInput", JSONObject().put("audioStreamEnd", true)).toString())
+            main.post { onStatus?.invoke("Kaj kortesi Boss, ekhon kotha sunbo na...") }
             Thread {
                 val responses = JSONArray()
                 for (i in 0 until calls.length()) {
@@ -109,6 +127,10 @@ class GeminiLiveAgent(private val context: Context) {
             }.start()
         }
         val sc = root.optJSONObject("serverContent") ?: return
+        if (sc.optBoolean("turnComplete") && busy) {
+            busy = false
+            main.post { onStatus?.invoke("Kaj sesh Boss, abar shunchi bolo") }
+        }
         if (sc.optBoolean("interrupted")) runCatching { track?.pause(); track?.flush(); track?.play() }
         sc.optJSONObject("inputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }
             ?.let { t -> main.post { onStatus?.invoke("Boss: $t") } }
@@ -159,7 +181,7 @@ class GeminiLiveAgent(private val context: Context) {
             val buf = ByteArray(3200)
             while (running.get()) {
                 val n = rec.read(buf, 0, buf.size)
-                if (n > 0) {
+                if (n > 0 && !busy && !muted) {
                     val b64 = Base64.encodeToString(buf.copyOf(n), Base64.NO_WRAP)
                     ws?.send(JSONObject().put("realtimeInput", JSONObject().put("audio",
                         JSONObject().put("data", b64).put("mimeType", "audio/pcm;rate=16000"))).toString())

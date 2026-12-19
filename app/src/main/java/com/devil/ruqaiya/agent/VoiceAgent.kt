@@ -185,9 +185,13 @@ class VoiceAgent(private val context: Context) {
 
     fun setMuted(muted: Boolean) {
         _isMuted.value = muted
-        if (muted) {
-            stopListening()
-        }
+        if (liveAgent.running.get()) { liveAgent.setMuted(muted); return }
+        if (muted) stopListening()
+    }
+
+    fun stopLive() {
+        liveAgent.stop("Live bondho Boss")
+        _isListening.value = false
     }
 
     fun playWakeDing() {
@@ -408,9 +412,18 @@ class VoiceAgent(private val context: Context) {
 
         val liveKey = geminiKeyProvider().trim()
         if (liveKey.isNotBlank()) {
+            if (liveAgent.running.get()) {
+                onStatusMessage?.invoke("Live cholche Boss, bondho korte End chapo")
+                return
+            }
             stopListening(); stopSpeaking()
-            liveAgent.onStatus = { msg -> onStatusMessage?.invoke(msg) }
-            liveAgent.toggle(liveKey)
+            _isMuted.value = false
+            liveAgent.onStatus = { msg ->
+                if (msg.contains("bondho") || msg.contains("fail")) _isListening.value = false
+                onStatusMessage?.invoke(msg)
+            }
+            _isListening.value = true
+            liveAgent.start(liveKey)
             return
         }
         // Always stop previous instance first so only ONE recognizer runs at a time
