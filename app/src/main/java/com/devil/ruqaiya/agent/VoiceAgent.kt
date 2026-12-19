@@ -399,6 +399,7 @@ class VoiceAgent(private val context: Context) {
      * Tries offline model first if ready; otherwise runs one single-tap Google SpeechRecognizer shot.
      */
     var geminiKeyProvider: () -> String = { "" }
+    var liveModelProvider: () -> String = { "models/gemini-4-live" }
     val liveAgent by lazy { GeminiLiveAgent(context) }
 
     fun startSingleTapListening(
@@ -423,7 +424,7 @@ class VoiceAgent(private val context: Context) {
                 onStatusMessage?.invoke(msg)
             }
             _isListening.value = true
-            liveAgent.start(liveKey)
+            liveAgent.start(liveKey, liveModelProvider())
             return
         }
         // Always stop previous instance first so only ONE recognizer runs at a time

@@ -109,6 +109,16 @@ fun SettingsScreen(
                 ) {
                     Text("Save Gemini API Key", color = Color.White, fontWeight = FontWeight.Bold)
                 }
+                Text("Live Voice Model (jeta connect hobe seta select koro)", color = RuqaiyaColors.Cyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                val liveModels = listOf("models/gemini-4-live", "models/gemini-3.8-live", "models/gemini-live-1", "models/gemini-3.1-flash-live-preview", "models/gemini-live-duplex-1")
+                liveModels.forEach { m ->
+                    val sel = snapshot.keys.liveModel == m
+                    OutlinedButton(
+                        onClick = { agentManager.saveKeys(snapshot.keys.copy(liveModel = m)) },
+                        border = BorderStroke(1.dp, if (sel) RuqaiyaColors.RoseGold else RuqaiyaColors.Violet.copy(alpha = 0.6f)),
+                        shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (sel) "✓ $m" else m, color = if (sel) RuqaiyaColors.RoseGold else Color.White, fontSize = 11.sp) }
+                }
             }
         }
 

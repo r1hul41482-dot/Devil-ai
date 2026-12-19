@@ -39,7 +39,7 @@ class GeminiLiveAgent(private val context: Context) {
 
     fun toggle(apiKey: String) { if (running.get()) stop("Live bondho Boss") else start(apiKey) }
 
-    fun start(apiKey: String) {
+    fun start(apiKey: String, model: String = "models/gemini-4-live") {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             onStatus?.invoke("Mic permission dao Boss"); return
         }
@@ -93,7 +93,7 @@ class GeminiLiveAgent(private val context: Context) {
             "Boro kaj venge venge ekta ekta tool diye koro, dorkar hole read_screen diye dekho screen e ki ache. " +
             "Message pathano, call kora, taka, delete: age Boss er kache confirm nao, tarpor koro. App er nam tool e English e dao."
         return JSONObject().put("setup", JSONObject()
-            .put("model", "models/gemini-4-live")
+            .put("model", model.ifBlank { "models/gemini-4-live" })
             .put("generationConfig", JSONObject()
                 .put("responseModalities", JSONArray().put("AUDIO"))
 )

@@ -78,7 +78,8 @@ data class HomeUiConfig(
 data class KeySettings(
     val geminiKey: String = "",
     val groqKeysRaw: String = "",
-    val preferredProvider: String = "auto"
+    val preferredProvider: String = "auto",
+    val liveModel: String = "models/gemini-4-live"
 )
 
 data class AppDataSnapshot(
@@ -202,6 +203,7 @@ class DataStoreManager(private val context: Context) {
             keys = KeySettings(
                 geminiKey = prefs[KEY_GEMINI_API] ?: "",
                 groqKeysRaw = prefs[KEY_GROQ_KEYS] ?: "",
+                liveModel = prefs[KEY_LIVE_MODEL] ?: "models/gemini-4-live",
                 preferredProvider = prefs[KEY_PREFERRED_PROVIDER] ?: "auto"
             ),
             agentToggles = toggleMap,
@@ -285,6 +287,7 @@ class DataStoreManager(private val context: Context) {
             it[KEY_GEMINI_API] = keys.geminiKey.trim()
             it[KEY_GROQ_KEYS] = keys.groqKeysRaw.trim()
             it[KEY_PREFERRED_PROVIDER] = keys.preferredProvider
+            it[KEY_LIVE_MODEL] = keys.liveModel.ifBlank { "models/gemini-4-live" }
         }
     }
 
@@ -377,6 +380,7 @@ class DataStoreManager(private val context: Context) {
         private val KEY_QUICK_MASK = intPreferencesKey("quick_mask")
 
         private val KEY_GEMINI_API = stringPreferencesKey("gemini_api_key")
+        private val KEY_LIVE_MODEL = stringPreferencesKey("live_model")
         private val KEY_GROQ_KEYS = stringPreferencesKey("groq_api_keys")
         private val KEY_PREFERRED_PROVIDER = stringPreferencesKey("preferred_provider")
         private val KEY_AGENT_TOGGLES = stringPreferencesKey("agent_toggles")
