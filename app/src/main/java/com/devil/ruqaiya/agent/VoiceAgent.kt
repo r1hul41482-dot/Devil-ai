@@ -341,7 +341,7 @@ class VoiceAgent(private val context: Context) {
                         for ((lang, rec) in voskGrammar) {
                             if (rec.acceptWaveForm(byteBuf, readShorts * 2)) {
                                 val g = runCatching { JSONObject(rec.result).optString("text").trim() }.getOrDefault("")
-                                if (g.isNotBlank() && !g.contains("[unk]")) finalText = g
+                                if (g.isNotBlank() && !g.contains("[unk]")) { finalText = g; pendingText = "" }
                             }
                         }
                         for ((lang, session) in sherpaSessions) {
@@ -419,7 +419,11 @@ class VoiceAgent(private val context: Context) {
             return
         }
 
-        // Single manual tap via Google SpeechRecognizer (STRICTLY ONE SHOT, ZERO AUTO-RESTART LOOP)
+        // Google mic bad Boss er hukum: model na thakle download korte bolo
+        speak("Model download koro Boss")
+        onStatusMessage?.invoke("Model download koro Boss")
+        return
+                // Single manual tap via Google SpeechRecognizer (STRICTLY ONE SHOT, ZERO AUTO-RESTART LOOP)
         mainHandler.post {
             if (!SpeechRecognizer.isRecognitionAvailable(context)) {
                 val msg = "Model download koro Boss"
