@@ -185,7 +185,7 @@ class VoiceAgent(private val context: Context) {
 
     fun setMuted(muted: Boolean) {
         _isMuted.value = muted
-        if (liveAgent.running.get()) { liveAgent.setMuted(muted); return }
+        if (liveAgent.running.get()) { liveAgent.applyMute(muted); return }
         if (muted) stopListening()
     }
 

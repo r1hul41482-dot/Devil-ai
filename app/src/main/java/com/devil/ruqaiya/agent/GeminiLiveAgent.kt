@@ -31,7 +31,7 @@ class GeminiLiveAgent(private val context: Context) {
     companion object { @Volatile var active: GeminiLiveAgent? = null }
     var onStatus: ((String) -> Unit)? = null
 
-    fun setMuted(m: Boolean) {
+    fun applyMute(m: Boolean) {
         muted = m
         if (m) ws?.send(JSONObject().put("realtimeInput", JSONObject().put("audioStreamEnd", true)).toString())
         onStatus?.invoke(if (m) "Mic mute Boss" else "Mic on Boss, shunchi")
