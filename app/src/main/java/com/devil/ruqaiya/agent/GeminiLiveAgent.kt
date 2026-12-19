@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 class GeminiLiveAgent(private val context: Context) {
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).build()
     private val main = Handler(Looper.getMainLooper())
     private var ws: WebSocket? = null
     private var record: AudioRecord? = null
@@ -37,7 +37,7 @@ class GeminiLiveAgent(private val context: Context) {
         onStatus?.invoke(if (m) "Mic mute Boss" else "Mic on Boss, shunchi")
     }
 
-    fun toggle(apiKey: String) { if (running.get()) stop("Live bondho Boss") else start(apiKey) }
+    fun toggle(apiKey: String) { if (running.get()) stop("Live bondho Boss: $code $reason") else start(apiKey) }
 
     fun start(apiKey: String) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -53,9 +53,9 @@ class GeminiLiveAgent(private val context: Context) {
             override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.send(setupJson().toString()) }
             override fun onMessage(webSocket: WebSocket, text: String) { handle(text) }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                stop("Live fail Boss: " + (t.message ?: response?.code))
+                stop("Live fail Boss: " + (runCatching { response?.body?.string() }.getOrNull()?.take(160) ?: t.message ?: response?.code))
             }
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (running.get()) stop("Live bondho Boss") }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (running.get()) stop("Live bondho Boss: $code $reason") }
         })
     }
 
@@ -93,11 +93,10 @@ class GeminiLiveAgent(private val context: Context) {
             "Boro kaj venge venge ekta ekta tool diye koro, dorkar hole read_screen diye dekho screen e ki ache. " +
             "Message pathano, call kora, taka, delete: age Boss er kache confirm nao, tarpor koro. App er nam tool e English e dao."
         return JSONObject().put("setup", JSONObject()
-            .put("model", "models/gemini-3.8-live")
+            .put("model", "models/gemini-4-live")
             .put("generationConfig", JSONObject()
                 .put("responseModalities", JSONArray().put("AUDIO"))
-                .put("speechConfig", JSONObject().put("voiceConfig",
-                    JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", "Aoede")))))
+)
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sys))))
             .put("tools", JSONArray().put(JSONObject().put("functionDeclarations", tools)))
             .put("inputAudioTranscription", JSONObject())
