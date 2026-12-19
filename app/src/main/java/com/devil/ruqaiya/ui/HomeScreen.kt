@@ -45,7 +45,7 @@ fun HomeScreen(
                     Column(Modifier.weight(1f)) {
                         Text("Assalamu Alaikum, $userName", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text("Ami Ruqaiya - tomar AI Assistant", color = RuqaiyaColors.Cyan, fontSize = 13.sp)
-                        Text("Tap kore kotha bolo", color = RuqaiyaColors.TextSecondary, fontSize = 12.sp)
+                        Text("Tap kore kotha bolo", color = Color(0xFF9AA3B2), fontSize = 12.sp)
                     }
                     Icon(Icons.Default.Chat, null, tint = RuqaiyaColors.Cyan)
                 }
@@ -72,7 +72,7 @@ private fun HomeMiniCard(modifier: Modifier, icon: ImageVector, title: String, s
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(26.dp))
             Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text(sub, color = RuqaiyaColors.TextSecondary, fontSize = 12.sp)
+            Text(sub, color = Color(0xFF9AA3B2), fontSize = 12.sp)
         }
     }
 }
