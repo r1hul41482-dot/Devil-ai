@@ -84,6 +84,8 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
     val appSnapshot: StateFlow<AppDataSnapshot> = dataStore.appSnapshotFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppDataSnapshot())
 
+    init { voiceAgent.geminiKeyProvider = { appSnapshot.value.keys.geminiKey } }
+
     val chatMessages = db.chatDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
