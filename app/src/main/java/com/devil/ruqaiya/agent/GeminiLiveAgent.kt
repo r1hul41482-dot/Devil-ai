@@ -37,7 +37,7 @@ class GeminiLiveAgent(private val context: Context) {
         onStatus?.invoke(if (m) "Mic mute Boss" else "Mic on Boss, shunchi")
     }
 
-    fun toggle(apiKey: String) { if (running.get()) stop("Live bondho Boss: $code $reason") else start(apiKey) }
+    fun toggle(apiKey: String) { if (running.get()) stop("Live bondho Boss") else start(apiKey) }
 
     fun start(apiKey: String) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
