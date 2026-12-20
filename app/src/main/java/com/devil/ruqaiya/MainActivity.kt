@@ -1,4 +1,5 @@
 package com.devil.ruqaiya
+import com.devil.ruqaiya.ui.AgentUiStep3
 import com.devil.ruqaiya.ui.ChatUiStep2
 import com.devil.ruqaiya.ui.HomeUiStep1
 
@@ -213,7 +214,7 @@ private fun RuqaiyaRoot(agentManager: AgentManager) {
                     agentManager = agentManager,
                     snapshot = snapshot
                 )
-                "agents" -> AgentsScreen(
+                "agents" -> AgentUiStep3(
                     agentManager = agentManager,
                     snapshot = snapshot,
                     initialAgentId = selectedAgentId,
