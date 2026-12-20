@@ -185,7 +185,7 @@ private fun RuqaiyaRoot(agentManager: AgentManager) {
                 .padding(bottom = innerPadding.calculateBottomPadding().coerceAtMost(0.dp))
         ) {
             when (currentTab) {
-                "home" -> HomeScreen(
+                "home" -> HomeUiStep1(
                     agentManager = agentManager,
                     snapshot = snapshot,
                     onOpenSettings = { currentTab = "settings" },
