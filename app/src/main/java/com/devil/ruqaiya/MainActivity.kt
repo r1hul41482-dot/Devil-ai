@@ -1,4 +1,5 @@
 package com.devil.ruqaiya
+import com.devil.ruqaiya.ui.ChatUiStep2
 import com.devil.ruqaiya.ui.HomeUiStep1
 
 import android.Manifest
@@ -197,7 +198,7 @@ private fun RuqaiyaRoot(agentManager: AgentManager) {
                     },
                     onOpenMicSheet = { showCallSheet = true }
                 )
-                "chat" -> ChatScreen(
+                "chat" -> ChatUiStep2(
                     agentManager = agentManager,
                     snapshot = snapshot,
                     onOpenMicSheet = { showCallSheet = true },
