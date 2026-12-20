@@ -33,8 +33,8 @@ fun SettingsStep4OwnerSection() {
                 CrescentMoonMark(sizeDp = 48.dp)
                 Column {
                     Text("Robel Islam", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = RuqaiyaColors.RoseGold)
-                    Text("Devil Boy • Owner", fontSize = 13.sp, color = RuqaiyaColors.MutedText)
-                    Text("Ruqaiya Pro V23 • Premium", fontSize = 12.sp, color = RuqaiyaColors.MutedText)
+                    Text("Devil Boy • Owner", fontSize = 13.sp, color = RuqaiyaColors.TextMuted)
+                    Text("Ruqaiya Pro V23 • Premium", fontSize = 12.sp, color = RuqaiyaColors.TextMuted)
                 }
             }
         }
@@ -50,8 +50,8 @@ fun SettingsStep4OwnerSection() {
         RuqaiyaGlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("About", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = RuqaiyaColors.RoseGold)
-                Text("Ruqaiya Pro V23 - 30 Agents, Voice, Chat & Automation.", fontSize = 13.sp, color = RuqaiyaColors.MutedText)
-                Text("Owner: Robel Islam", fontSize = 13.sp, color = RuqaiyaColors.MutedText)
+                Text("Ruqaiya Pro V23 - 30 Agents, Voice, Chat & Automation.", fontSize = 13.sp, color = RuqaiyaColors.TextMuted)
+                Text("Owner: Robel Islam", fontSize = 13.sp, color = RuqaiyaColors.TextMuted)
             }
         }
     }
