@@ -71,8 +71,8 @@ fun SettingsScreen(
             )
         }
 
-        SettingsStep5BackupSection()
         SettingsStep4OwnerSection()
+        SettingsStep5BackupSection()
         // Direct Gemini API Key + Save card (quick access)
         RuqaiyaGlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(
