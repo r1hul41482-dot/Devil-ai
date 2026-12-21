@@ -38,7 +38,7 @@ fun ChatUiStep2(
     val pickFile = rememberLauncherForActivityResult(contract = ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) { msgs = msgs + ("📎 File send korlam: " + (uri.lastPathSegment ?: "file") to true) }
     }
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1226), Color(0xFF131A3A), Color(0xFF0B1226)))).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1226), Color(0xFF131A3A), Color(0xFF0B1226)))).padding(start=16.dp, end=16.dp, top=16.dp, bottom=90.dp).imePadding()) {
         // Top - Pic 2
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF00E5FF), Color(0xFF7C4DFF)))), contentAlignment = Alignment.Center) { Text("R", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
