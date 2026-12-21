@@ -10,6 +10,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +34,9 @@ fun ChatUiStep2(
     onOpenHistory: () -> Unit
 ) {
     var input by remember { mutableStateOf("") }
+    val pickFile = rememberLauncherForActivityResult(contract = ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) { msgs = msgs + ("📎 File send korlam: " + (uri.lastPathSegment ?: "file") to true) }
+    }
     var msgs by remember { mutableStateOf(listOf("Assalamu Alaikum Boss! Ami Ruqaiya. Ki korte pari?" to false, "Hi Ruqaiya! Help me write something." to true)) }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1226), Color(0xFF131A3A), Color(0xFF0B1226)))).padding(16.dp)) {
         // Top - Pic 2
@@ -57,6 +63,8 @@ fun ChatUiStep2(
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).clickable { pickFile.launch("*/*") }, contentAlignment = Alignment.Center) { Text("📎", fontSize = 22.sp) }
+            Spacer(Modifier.width(8.dp))
             TextField(value = input, onValueChange = { input = it }, placeholder = { Text("Type a message...", color = Color.White.copy(alpha = 0.5f)) }, colors = TextFieldDefaults.colors(focusedContainerColor = Color.White.copy(alpha = 0.08f), unfocusedContainerColor = Color.White.copy(alpha = 0.08f), focusedTextColor = Color.White, unfocusedTextColor = Color.White), modifier = Modifier.weight(1f).clip(RoundedCornerShape(24.dp)))
             Spacer(Modifier.width(8.dp))
             Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).clickable { onOpenMicSheet() }, contentAlignment = Alignment.Center) { Text("🎙", fontSize = 22.sp) }
