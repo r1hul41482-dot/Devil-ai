@@ -1,5 +1,9 @@
 package com.devil.ruqaiya.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,6 +71,9 @@ fun ChatScreen(
     val messages by agentManager.chatMessages.collectAsState()
     val isThinking by agentManager.isThinking.collectAsState()
     var inputText by remember { mutableStateOf("") }
+    var pickedUri by remember { mutableStateOf<Uri?>(null) }
+    var pickedName by remember { mutableStateOf<String?>(null) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) { pickedUri = uri; pickedName = uri.lastPathSegment?.substringAfterLast("/") ?: "File" } }
     val clipboard = LocalClipboardManager.current
 
     val suggestionChips = listOf(
@@ -314,6 +321,17 @@ fun ChatScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconButton(
+                onClick = { filePicker.launch("*/*") },
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(RuqaiyaColors.Background)
+                    .border(1.dp, RuqaiyaColors.VioletToRoseBrush, CircleShape)
+            ) {
+                Text("📎", fontSize = 20.sp)
+            }
+
+            IconButton(
                 onClick = onOpenMicSheet,
                 modifier = Modifier
                     .size(44.dp)
@@ -350,6 +368,7 @@ fun ChatScreen(
             ) {
                 IconButton(onClick = {
                     val clean = inputText.trim()
+                    if (pickedUri != null) { agentManager.sendChatOrCommand("📎 ${pickedName ?: "File"} pathalam"); pickedUri = null; pickedName = null }
                     if (clean.isNotBlank()) {
                         inputText = ""
                         agentManager.sendChatOrCommand(clean)
