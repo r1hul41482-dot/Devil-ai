@@ -34,10 +34,10 @@ fun ChatUiStep2(
     onOpenHistory: () -> Unit
 ) {
     var input by remember { mutableStateOf("") }
+    var msgs by remember { mutableStateOf(listOf("Assalamu Alaikum Boss! Ami Ruqaiya. Ki korte pari?" to false, "Hi Ruqaiya! Help me write something." to true)) }
     val pickFile = rememberLauncherForActivityResult(contract = ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) { msgs = msgs + ("📎 File send korlam: " + (uri.lastPathSegment ?: "file") to true) }
     }
-    var msgs by remember { mutableStateOf(listOf("Assalamu Alaikum Boss! Ami Ruqaiya. Ki korte pari?" to false, "Hi Ruqaiya! Help me write something." to true)) }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0B1226), Color(0xFF131A3A), Color(0xFF0B1226)))).padding(16.dp)) {
         // Top - Pic 2
         Row(verticalAlignment = Alignment.CenterVertically) {
