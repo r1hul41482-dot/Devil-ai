@@ -39,17 +39,17 @@ fun HomeTransparentScreen(
             contentScale = ContentScale.Crop
         )
         // Hero - Ask Ruqaiya button er upor click
-        Box(Modifier.offset(y = H * 0.30f, x = W * 0.06f).width(W * 0.45f).height(H * 0.06f).clickable { onSearchClick() })
+        Box(Modifier.offset(y = H * 0.22f, x = W * 0.06f).width(W * 0.45f).height(H * 0.06f).clickable { onSearchClick() })
         // Search bar - pic er search er upor, 42% theke 49%
-        Box(Modifier.offset(y = H * 0.42f).fillMaxWidth().height(H * 0.07f).clickable { onSearchClick() })
+        Box(Modifier.offset(y = H * 0.61f).fillMaxWidth().height(H * 0.07f).clickable { onSearchClick() })
         // Assistant - 51% theke 67%, bam dik
         // Agent - 51% theke 67%, dan dik
-        Row(Modifier.offset(y = H * 0.51f).fillMaxWidth().height(H * 0.16f)) {
+        Row(Modifier.offset(y = H * 0.67f).fillMaxWidth().height(H * 0.11f)) {
             Box(Modifier.weight(1f).fillMaxHeight().clickable { onAssistantClick() })
             Box(Modifier.weight(1f).fillMaxHeight().clickable { onAgentClick() })
         }
         // Voice Chat Tasks Settings - 69% theke 78%
-        Row(Modifier.offset(y = H * 0.69f).fillMaxWidth().height(H * 0.09f)) {
+        Row(Modifier.offset(y = H * 0.79f).fillMaxWidth().height(H * 0.07f)) {
             Box(Modifier.weight(1f).fillMaxHeight().clickable { onVoice() })
             Box(Modifier.weight(1f).fillMaxHeight().clickable { onChat() })
             Box(Modifier.weight(1f).fillMaxHeight().clickable { onTasks() })
