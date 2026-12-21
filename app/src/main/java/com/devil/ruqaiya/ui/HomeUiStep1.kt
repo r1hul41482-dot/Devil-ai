@@ -1,10 +1,10 @@
+
 package com.devil.ruqaiya.ui
 
 import androidx.compose.runtime.Composable
 import com.devil.ruqaiya.agent.AgentManager
 import com.devil.ruqaiya.data.AppDataSnapshot
 
-// Home - Pic Background + Transparent Neon Buttons
 @Composable
 fun HomeUiStep1(
     agentManager: AgentManager,
