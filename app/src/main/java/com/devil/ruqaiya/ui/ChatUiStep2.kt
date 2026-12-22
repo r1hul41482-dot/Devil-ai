@@ -78,7 +78,7 @@ fun ChatUiStep2(
             items(msgs) { m ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.isMe) Arrangement.End else Arrangement.Start) {
                     if (!m.isMe) { Box(Modifier.size(32.dp).clip(CircleShape).background(grad), contentAlignment = Alignment.Center) { Text("R", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }; Spacer(Modifier.width(8.dp)) }
-                    Column(Modifier.widthIn(max = 300.dp).shadow(8.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(if (m.isMe) grad else Brush.solidColor(Color(0xFF1E2A4A))).border(1.dp, Color.White.copy(alpha=0.12f), RoundedCornerShape(18.dp)).padding(12.dp)) {
+                    Column(Modifier.widthIn(max = 300.dp).shadow(8.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(if (m.isMe) grad else Brush.linearGradient(listOf(Color(0xFF1E2A4A), Color(0xFF1E2A4A)))).border(1.dp, Color.White.copy(alpha=0.12f), RoundedCornerShape(18.dp)).padding(12.dp)) {
                         if (m.fileName != null) {
                             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(Color(0xFFFF9A3C), Color(0xFFFF5E7A)))).padding(12.dp)) {
                                 Column { Text(if (m.fileName.lowercase().endsWith(".png") || m.fileName.lowercase().endsWith(".jpg")) "🖼️ Photo" else "📄 File", fontSize = 22.sp); Text(m.fileName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
