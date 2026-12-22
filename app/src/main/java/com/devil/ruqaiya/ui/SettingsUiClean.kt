@@ -24,24 +24,55 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.devil.ruqaiya.agent.AgentManager
+import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsUiClean(onLogout: () -> Unit = {}) {
+fun SettingsUiClean(agentManager: AgentManager? = null, onLogout: () -> Unit = {}) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("ruqaiya_theme", Context.MODE_PRIVATE) }
+    val scope = rememberCoroutineScope()
     val bgUri by remember { mutableStateOf(prefs.getString("chat_bg", null)?.let { Uri.parse(it) }) }
     val glass = Color.White.copy(0.12f)
 
-    var dark by remember { mutableStateOf(true) }
-    var voice by remember { mutableStateOf(true) }
-    var notif by remember { mutableStateOf(true) }
-    var autoAgent by remember { mutableStateOf(false) }
-    var wake by remember { mutableStateOf(false) }
-    var bubble by remember { mutableStateOf(false) }
-    var apiKey by remember { mutableStateOf("") }
-    var pin by remember { mutableStateOf("1234") }
+    var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
+    var voice by remember { mutableStateOf(prefs.getBoolean("voice_assistant", true)) }
+    var notif by remember { mutableStateOf(prefs.getBoolean("notifications", true)) }
+    var autoAgent by remember { mutableStateOf(prefs.getBoolean("auto_agent", false)) }
+    var wake by remember { mutableStateOf(prefs.getBoolean("wake_word", false)) }
+    var bubble by remember { mutableStateOf(prefs.getBoolean("floating_bubble", false)) }
+    // API Key + Model - ager save kora ta load hobe, khali thakbe na
+    var apiKey by remember { mutableStateOf(prefs.getString("gemini_api_key", "") ?: "") }
+    var model by remember { mutableStateOf(prefs.getString("gemini_model", "gemini-2.0-flash-live-001") ?: "gemini-2.0-flash-live-001") }
+    var pin by remember { mutableStateOf(prefs.getString("app_pin", "1234") ?: "1234") }
     var showApi by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf("Owner") }
+    var showModelMenu by remember { mutableStateOf(false) }
+    var savedMsg by remember { mutableStateOf("") }
+
+    val models = listOf(
+        "gemini-2.0-flash-live-001",
+        "gemini-live-2.5-flash-preview",
+        "gemini-3.0-live",
+        "gemini-3.8-live",
+        "gemini-4-live",
+        "gemini-2.5-flash",
+        "gemini-3-pro"
+    )
+
+    fun savePrefs() {
+        prefs.edit()
+            .putString("gemini_api_key", apiKey)
+            .putString("gemini_model", model)
+            .putString("app_pin", pin)
+            .putBoolean("dark_mode", dark)
+            .putBoolean("voice_assistant", voice)
+            .putBoolean("notifications", notif)
+            .putBoolean("auto_agent", autoAgent)
+            .putBoolean("wake_word", wake)
+            .putBoolean("floating_bubble", bubble)
+            .apply()
+    }
 
     Box(Modifier.fillMaxSize()) {
         if (bgUri != null) {
@@ -50,7 +81,6 @@ fun SettingsUiClean(onLogout: () -> Unit = {}) {
         } else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF070B1E), Color(0xFF1A0B2E)))))
 
         LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 100.dp)) {
-            // 1. Header
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(56.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF00E5FF), Color(0xFF7C4DFF)))), contentAlignment = Alignment.Center) { Text("R", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold) }
@@ -61,70 +91,79 @@ fun SettingsUiClean(onLogout: () -> Unit = {}) {
                     }
                 }
             }
-            // 2. Profile - 1 box
             item {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(glass).padding(16.dp)) {
                     Text("Robel Islam", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text("Devil Boy • Owner • Premium", color = Color.White.copy(0.65f), fontSize = 12.sp)
                 }
             }
-            // 3. Preferences - 1 box, 4 ta row, toggle dan dike
+            // Preferences - ebar sotti kaj korbe
             item {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(glass).padding(16.dp)) {
                     Text("Preferences", color = Color(0xFFFFB300), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(10.dp))
-                    SettingRow("Dark Mode", dark) { dark = it }
-                    SettingRow("Voice Assistant", voice) { voice = it }
-                    SettingRow("Notifications", notif) { notif = it }
-                    SettingRow("Auto Agent", autoAgent) { autoAgent = it }
+                    SettingRow("Dark Mode", dark) { dark = it; savePrefs() }
+                    SettingRow("Voice Assistant", voice) { voice = it; savePrefs() }
+                    SettingRow("Notifications", notif) { notif = it; savePrefs() }
+                    SettingRow("Auto Agent", autoAgent) { autoAgent = it; savePrefs() }
+                    // Wake Word - asol Service chalu/bondho
+                    SettingRow("Wake Word - Hey Ruqaiya", wake) { v ->
+                        wake = v; savePrefs()
+                        agentManager?.setWakeWordServiceEnabled(v)
+                    }
+                    // Floating Bubble - asol Service chalu/bondho
+                    SettingRow("Floating Bubble", bubble) { v ->
+                        bubble = v; savePrefs()
+                        agentManager?.setFloatingBubbleEnabled(v)
+                    }
+                    Text("Bubble ON korle Overlay permission chaibe - Allow dio", color = Color.White.copy(0.5f), fontSize = 11.sp)
                 }
             }
-            // 4. Gemini Key - LUKANO, khola na
+            // Gemini Key + Model
             item {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(glass).padding(16.dp)) {
                     Text("Gemini API Key", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(value = apiKey, onValueChange = { apiKey = it }, placeholder = { Text("••••••••••••••••", color = Color.White.copy(0.4f)) }, visualTransformation = if (showApi) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = Color(0xFF00E5FF), unfocusedBorderColor = Color.White.copy(0.3f)))
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFF7C4DFF)).clickable { showApi = !showApi }.padding(horizontal = 16.dp, vertical = 10.dp)) { Text(if (showApi) "Hide" else "Show", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White).clickable { prefs.edit().putString("gemini_key", apiKey).apply() }.padding(horizontal = 16.dp, vertical = 10.dp)) { Text("Save Key", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                    OutlinedTextField(value = apiKey, onValueChange = { apiKey = it; savedMsg = "" }, placeholder = { Text("AIza...", color = Color.White.copy(0.4f)) }, visualTransformation = if (showApi) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White))
+                    Spacer(Modifier.height(8.dp))
+                    Row {
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xFF00E5FF).copy(0.2f)).clickable { showApi = !showApi }.padding(12.dp), contentAlignment = Alignment.Center) { Text(if (showApi) "Hide" else "Show", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                        Spacer(Modifier.width(8.dp))
+                        Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xFF00E5FF)).clickable {
+                            savePrefs()
+                            scope.launch { agentManager?.saveGeminiApiKey(apiKey) }
+                            savedMsg = "API Key Save Holo Boss! ✅"
+                        }.padding(12.dp), contentAlignment = Alignment.Center) { Text("Save Key", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
                     }
-                }
-            }
-            // 5. Voice / Wake - 1 box
-            item {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(glass).padding(16.dp)) {
-                    Text("Voice & Bubble", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Wake Word (Hey Devil)", color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f)); Switch(checked = wake, onCheckedChange = { wake = it }) }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text("Floating Bubble", color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f)); Switch(checked = bubble, onCheckedChange = { bubble = it }) }
-                    Text("Voice Model: models/gemini-3.0-live", color = Color.White.copy(0.55f), fontSize = 11.sp)
-                }
-            }
-            // 6. Owner - Tab diye, ektar upor arekta na
-            item {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(glass).padding(16.dp)) {
-                    Text("Owner Control", color = Color(0xFFFFB300), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Owner", "PIN").forEach { t ->
-                            Box(Modifier.clip(RoundedCornerShape(20.dp)).background(if (tab == t) Color(0xFFFFB300) else Color.White.copy(0.15f)).clickable { tab = t }.padding(horizontal = 16.dp, vertical = 8.dp)) { Text(t, color = if (tab == t) Color.Black else Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                    if (savedMsg.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(savedMsg, color = Color(0xFF00E5A8), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                    Spacer(Modifier.height(14.dp))
+                    // Model Select - Live models soho
+                    Text("Gemini Model - Live / Chat", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(0.1f)).clickable { showModelMenu = true }.padding(14.dp)) {
+                        Text(model, color = Color(0xFF00E5FF), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                    DropdownMenu(expanded = showModelMenu, onDismissRequest = { showModelMenu = false }) {
+                        models.forEach { m ->
+                            DropdownMenuItem(text = { Text(m, color = Color.White) }, onClick = { model = m; showModelMenu = false; savePrefs(); savedMsg = "Model: $m Save Holo ✅" })
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
-                    if (tab == "Owner") {
-                        Text("Name: Rubel", color = Color.White, fontSize = 14.sp)
-                        Text("Username: @rubelislam", color = Color.White.copy(0.65f), fontSize = 13.sp)
-                        Text("Email: boss.rubel@email.com", color = Color.White.copy(0.65f), fontSize = 13.sp)
-                    } else {
-                        OutlinedTextField(value = pin, onValueChange = { if (it.length <= 4) pin = it }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White))
-                        Spacer(Modifier.height(8.dp))
-                        Text("4-Digit PIN - App lock er jonno", color = Color.White.copy(0.55f), fontSize = 11.sp)
-                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("3.8 Live / 4 Live na cholle 2.0 Live diye Voice hobe", color = Color.White.copy(0.5f), fontSize = 11.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Text("Voice Model: $model", color = Color.White.copy(0.6f), fontSize = 12.sp)
                 }
             }
-            // 7. Logout
+            // PIN
+            item {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(glass).padding(16.dp)) {
+                    Text("App Lock PIN", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(value = pin, onValueChange = { if (it.length <= 4) { pin = it; savePrefs() } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White))
+                    Spacer(Modifier.height(8.dp))
+                    Text("4-Digit PIN - App lock er jonno", color = Color.White.copy(0.55f), fontSize = 11.sp)
+                }
+            }
             item {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFFE53935)).clickable { onLogout() }.padding(16.dp), contentAlignment = Alignment.Center) { Text("Log out", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.height(4.dp))
@@ -133,7 +172,6 @@ fun SettingsUiClean(onLogout: () -> Unit = {}) {
         }
     }
 }
-
 
 @Composable
 private fun SettingRow(t: String, v: Boolean, f: (Boolean) -> Unit) {

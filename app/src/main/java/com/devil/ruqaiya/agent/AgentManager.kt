@@ -644,6 +644,11 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
     }
 
     // Agent 19: Real Jarvis WakeWordService toggle (starts ONLY from Settings toggle)
+    suspend fun saveGeminiApiKey(key: String) {
+        try { dataStore.saveGeminiApiKey(key) } catch (e: Exception) { }
+        try { appContext.getSharedPreferences("ruqaiya_theme", Context.MODE_PRIVATE).edit().putString("gemini_api_key", key).apply() } catch (e: Exception) { }
+    }
+
     fun setWakeWordServiceEnabled(enabled: Boolean) {
         viewModelScope.launch {
             if (enabled) {

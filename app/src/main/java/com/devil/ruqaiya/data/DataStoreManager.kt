@@ -380,6 +380,7 @@ class DataStoreManager(private val context: Context) {
         private val KEY_QUICK_MASK = intPreferencesKey("quick_mask")
 
         private val KEY_GEMINI_API = stringPreferencesKey("gemini_api_key")
+        private val KEY_GEMINI_MODEL = stringPreferencesKey("gemini_model")
         private val KEY_LIVE_MODEL = stringPreferencesKey("live_model")
         private val KEY_GROQ_KEYS = stringPreferencesKey("groq_api_keys")
         private val KEY_PREFERRED_PROVIDER = stringPreferencesKey("preferred_provider")
