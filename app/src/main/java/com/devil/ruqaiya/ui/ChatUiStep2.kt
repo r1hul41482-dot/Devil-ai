@@ -38,6 +38,9 @@ data class ChatMsg(val text: String, val isMe: Boolean, val fileName: String? = 
 fun ChatUiStep2(agentManager: AgentManager, snapshot: AppDataSnapshot, onOpenMicSheet: () -> Unit, onOpenHistory: () -> Unit) {
     var input by remember { mutableStateOf("") }
     var msgs by remember { mutableStateOf(listOf(ChatMsg("Assalamu Alaikum Boss! 👋 Ami Ruqaiya, tomar AI assistant. Ajke tomake kivabe help korte pari?", false))) }
+    // Asol Brain reply - DB theke, Voice ja bole Chat eo tai dekhabe
+    val dbMsgs by agentManager.chatMessages.collectAsState(initial = emptyList())
+    val displayMsgs = if (dbMsgs.isEmpty()) msgs else dbMsgs.map { ChatMsg(it.content, it.role == "user") }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
     var pendingName by remember { mutableStateOf<String?>(null) }
     val ctx = LocalContext.current
@@ -85,7 +88,7 @@ fun ChatUiStep2(agentManager: AgentManager, snapshot: AppDataSnapshot, onOpenMic
             Spacer(Modifier.height(10.dp))
 
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(msgs) { m ->
+                items(displayMsgs) { m ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.isMe) Arrangement.End else Arrangement.Start) {
                         if (!m.isMe) { Box(Modifier.size(32.dp).clip(CircleShape).background(grad), contentAlignment = Alignment.Center) { Text("R", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }; Spacer(Modifier.width(8.dp)) }
                         Column(Modifier.widthIn(max = 300.dp).shadow(10.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(if (m.isMe) Brush.linearGradient(listOf(Color(0xFF00E5FF).copy(0.85f), Color(0xFF7C4DFF).copy(0.85f))) else Brush.linearGradient(listOf(glass, glass))).border(1.dp, glassBorder, RoundedCornerShape(18.dp)).padding(12.dp)) {
@@ -121,7 +124,7 @@ fun ChatUiStep2(agentManager: AgentManager, snapshot: AppDataSnapshot, onOpenMic
                 Spacer(Modifier.width(6.dp))
                 Box(Modifier.size(46.dp).clip(CircleShape).background(grad).clickable {
                     val f = pendingName; val fu = pendingUri; val txt = input.trim()
-                    if (f != null || txt.isNotBlank()) { msgs = msgs + ChatMsg(txt.ifBlank { "Ei pic ta dekho" }, true, f, fu); input = ""; pendingUri = null; pendingName = null; try { agentManager.sendChatOrCommand(txt) } catch (e: Exception) {}; msgs = msgs + ChatMsg(replyFor(txt, f), false) }
+                    if (f != null || txt.isNotBlank()) { val sendTxt = txt.ifBlank { "Ei pic ta dekho" }; input = ""; pendingUri = null; pendingName = null; try { agentManager.sendChatOrCommand(sendTxt) } catch (e: Exception) {} }
                 }, contentAlignment = Alignment.Center) { Text("➤", color = Color.White, fontSize = 20.sp) }
             }
         }
