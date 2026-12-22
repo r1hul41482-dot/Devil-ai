@@ -83,7 +83,7 @@ fun ChatUiStep2(agentManager: AgentManager, snapshot: AppDataSnapshot, onOpenMic
                 items(msgs) { m ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.isMe) Arrangement.End else Arrangement.Start) {
                         if (!m.isMe) { Box(Modifier.size(32.dp).clip(CircleShape).background(grad), contentAlignment = Alignment.Center) { Text("R", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }; Spacer(Modifier.width(8.dp)) }
-                        Column(Modifier.widthIn(max = 300.dp).shadow(10.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(if (m.isMe) Brush.linearGradient(listOf(Color(0xFF00E5FF).copy(0.85f), Color(0xFF7C4DFF).copy(0.85f))) else glass).border(1.dp, glassBorder, RoundedCornerShape(18.dp)).padding(12.dp)) {
+                        Column(Modifier.widthIn(max = 300.dp).shadow(10.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(if (m.isMe) Brush.linearGradient(listOf(Color(0xFF00E5FF).copy(0.85f), Color(0xFF7C4DFF).copy(0.85f))) else Brush.linearGradient(listOf(glass, glass))).border(1.dp, glassBorder, RoundedCornerShape(18.dp)).padding(12.dp)) {
                             if (m.fileUri != null) { AsyncImage(model = m.fileUri, contentDescription = null, modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop); Spacer(Modifier.height(8.dp)) }
                             else if (m.fileName != null) { Text("📄 " + m.fileName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.height(6.dp)) }
                             Text(m.text, color = Color.White, fontSize = 14.sp, lineHeight = 20.sp)
