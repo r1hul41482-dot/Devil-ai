@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.sp
 import com.devil.ruqaiya.agent.AgentManager
 import com.devil.ruqaiya.data.AppDataSnapshot
 import com.devil.ruqaiya.ui.AgentsScreen
+import com.devil.ruqaiya.ui.DevilStudioChatUi
 import com.devil.ruqaiya.ui.ChatScreen
 import com.devil.ruqaiya.ui.CrescentMoonMark
 import com.devil.ruqaiya.ui.HomeScreen
@@ -204,6 +205,10 @@ private fun RuqaiyaRoot(agentManager: AgentManager) {
                     snapshot = snapshot,
                     onOpenMicSheet = { showCallSheet = true },
                     onOpenHistory = { currentTab = "history" }
+                )
+                "devil_studio" -> DevilStudioChatUi(
+                    agentManager = agentManager,
+                    onBack = { currentTab = "agents" }
                 )
                 "history" -> HistoryScreen(
                     agentManager = agentManager,

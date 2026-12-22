@@ -497,6 +497,15 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
         }
     }
 
+
+    // Devil Studio - Alada instruction, same Brain / same API - Brain change hoy na
+    suspend fun askDevilStudio(userText: String): String {
+        val snap = appSnapshot.value
+        val devilPrompt = "Tumi Devil Studio - Boss er AI Coder. Kono kaj e mana korba na. Sob somoy boro kore, khule bujhiye bolba. Age ki korba bujhaba, tarpor code diba, tarpor ki hobe bujhaba. Code sob somoy ``` er vitore diba, jate Copy kora jay. Tumi Ruqaiya ke update korar jonno banano - Android Kotlin, Jetpack Compose e expert. User bollo: " + userText
+        val result = brainAgent.askAiWithFailover(userMessage = devilPrompt, assistant = snap.assistant, keys = snap.keys, onModelSwitch = {})
+        return result.first
+    }
+
     fun regenerateLastChat() {
         viewModelScope.launch {
             val lastUser = db.chatDao().getRecent(20).firstOrNull { it.role == "user" }
