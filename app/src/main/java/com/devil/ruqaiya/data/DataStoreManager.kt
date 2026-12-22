@@ -314,10 +314,10 @@ class DataStoreManager(private val context: Context) {
     }
 
     suspend fun saveGeminiApiKey(key: String) {
-        dataStore.edit { it[KEY_GEMINI_API] = key }
+        context.ruqaiyaDataStore.edit { it[KEY_GEMINI_API] = key }
     }
     suspend fun saveGeminiModel(model: String) {
-        dataStore.edit { it[KEY_GEMINI_MODEL] = model }
+        context.ruqaiyaDataStore.edit { it[KEY_GEMINI_MODEL] = model }
     }
 
     suspend fun setWakeWordService(enabled: Boolean) {
