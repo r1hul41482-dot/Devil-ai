@@ -9,7 +9,8 @@ fun AgentsScreen(
     agentManager: AgentManager,
     snapshot: AppDataSnapshot,
     initialAgentId: Int,
-    onNavigateChat: () -> Unit
+    onNavigateChat: () -> Unit,
+    onOpenDevilStudio: () -> Unit = {}
 ) {
-    AgentsUiClean(onChatWithAgent = { onNavigateChat() })
+    AgentsUiClean(onChatWithAgent = { name -> if (name == "Devil Studio") onOpenDevilStudio() else onNavigateChat() })
 }

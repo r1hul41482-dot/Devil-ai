@@ -223,7 +223,8 @@ private fun RuqaiyaRoot(agentManager: AgentManager) {
                     agentManager = agentManager,
                     snapshot = snapshot,
                     initialAgentId = selectedAgentId,
-                    onNavigateChat = { currentTab = "chat" }
+                    onNavigateChat = { currentTab = "chat" },
+                    onOpenDevilStudio = { currentTab = "devil_studio" }
                 )
             }
         }

@@ -90,7 +90,7 @@ fun AgentsUiClean(onChatWithAgent: (String) -> Unit = {}) {
             ) {
                 items(agents, key = { it.name }) { a ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (a.on) Color(0xFF00E5FF).copy(0.18f) else glass).clickable { agents = agents.map { if (it.name == a.name) it.copy(on = !it.on) else it } }.padding(12.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (a.on) Color(0xFF00E5FF).copy(0.18f) else glass).clickable { if (a.name == "Devil Studio") { onChatWithAgent("Devil Studio") } else { agents = agents.map { if (it.name == a.name) it.copy(on = !it.on) else it } } }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF00E5FF), Color(0xFF7C4DFF)))), contentAlignment = Alignment.Center) { Text(a.letter, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
