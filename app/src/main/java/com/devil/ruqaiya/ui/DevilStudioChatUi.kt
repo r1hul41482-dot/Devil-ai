@@ -127,4 +127,3 @@ Box(Modifier.size(46.dp).clip(CircleShape).background(Brush.linearGradient(listO
 }
 }
 }
-}
