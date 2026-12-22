@@ -22,6 +22,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import android.content.Context
+import android.content.Intent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,9 +40,11 @@ fun ChatUiStep2(agentManager: AgentManager, snapshot: AppDataSnapshot, onOpenMic
     var msgs by remember { mutableStateOf(listOf(ChatMsg("Assalamu Alaikum Boss! 👋 Ami Ruqaiya, tomar AI assistant. Ajke tomake kivabe help korte pari?", false))) }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
     var pendingName by remember { mutableStateOf<String?>(null) }
-    var bgUri by remember { mutableStateOf<Uri?>(null) }
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("ruqaiya_theme", Context.MODE_PRIVATE) }
+    var bgUri by remember { mutableStateOf<Uri?>(prefs.getString("chat_bg", null)?.let { Uri.parse(it) }) }
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? -> if (uri != null) { pendingUri = uri; pendingName = uri.lastPathSegment?.substringAfterLast("/") ?: "File" } }
-    val pickBg = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? -> if (uri != null) bgUri = uri }
+    val pickBg = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> if (uri != null) { try { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) {}; prefs.edit().putString("chat_bg", uri.toString()).apply(); bgUri = uri } }
     val grad = Brush.linearGradient(listOf(Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFE040FB)))
     // Glass colors - transparent
     val glass = Color.White.copy(alpha = 0.12f)
@@ -72,7 +77,7 @@ fun ChatUiStep2(agentManager: AgentManager, snapshot: AppDataSnapshot, onOpenMic
                     Text("● Online • AI Assistant", color = Color(0xFF00E5FF), fontSize = 11.sp)
                 }
                 // Theme button - Gallery theke background
-                Text("🖼️", fontSize = 22.sp, modifier = Modifier.clickable { pickBg.launch("image/*") }.padding(4.dp))
+                Text("🖼️", fontSize = 22.sp, modifier = Modifier.clickable { pickBg.launch(arrayOf("image/*")) }.padding(4.dp))
                 Text("🕘", fontSize = 22.sp, modifier = Modifier.clickable { onOpenHistory() })
             }
             Spacer(Modifier.height(6.dp))
