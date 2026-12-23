@@ -1045,4 +1045,12 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
             voiceAgent.setVoicePreset(id)
         } catch (e: Exception) { }
     }
+
+    suspend fun testVoice(style: String) {
+        try { setVoiceStyle(style) } catch (e: Exception) { }
+        try { announce("Hello Boss, ami Ruqaiya, amar voice ta kemon lagche?") } catch (e: Exception) { }
+    }
+    fun testVoice() {
+        viewModelScope.launch { testVoice("Real Girl") }
+    }
 }
