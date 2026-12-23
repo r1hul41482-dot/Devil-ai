@@ -10,7 +10,11 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Restore keystore
-        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > app/ruqaiya.keystore
+        run: |
+          if [ -z "${{ secrets.KEYSTORE_B64 }}" ]; then echo "SECRET KHALI! GitHub Settings e KEYSTORE_B64 dao nai" && exit 1; fi
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > app/ruqaiya.keystore
+          ls -lh app/ruqaiya.keystore
+          keytool -list -keystore app/ruqaiya.keystore -storepass ruqaiya123 -alias ruqaiya || exit 1
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
