@@ -316,6 +316,10 @@ class DataStoreManager(private val context: Context) {
     suspend fun saveGeminiApiKey(key: String) {
         context.ruqaiyaDataStore.edit { it[KEY_GEMINI_API] = key }
     }
+    suspend fun saveVoiceStyle(style: String) {
+        context.ruqaiyaDataStore.edit { it[stringPreferencesKey("ruqaiya_voice")] = style }
+    }
+
     suspend fun saveGeminiModel(model: String) {
         context.ruqaiyaDataStore.edit { it[KEY_GEMINI_MODEL] = model }
     }
