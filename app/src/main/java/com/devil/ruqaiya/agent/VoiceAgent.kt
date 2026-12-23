@@ -98,11 +98,10 @@ class VoiceAgent(private val context: Context) {
     val voiceLevel: StateFlow<Float> = _voiceLevel
 
     
-    fun setVoicePreset(index: Int) { if (index in TEN_VOICE_PRESETS.indices) { currentVoiceId = index } }
+    fun setVoicePreset(id: Int) { if (TEN_VOICE_PRESETS.any { it.id == id }) { currentVoiceId = id } }
     fun setVoicePresetByName(name: String) {
-        // name theke index ber koro - id Int holeo, name diye match koro
-        val idx = TEN_VOICE_PRESETS.indexOfFirst { it.toString().contains(name, ignoreCase = true) }
-        if (idx >= 0) currentVoiceId = idx
+        val idx = TEN_VOICE_PRESETS.indexOfFirst { it.name.contains(name, ignoreCase = true) }
+        if (idx >= 0) currentVoiceId = TEN_VOICE_PRESETS[idx].id
     }
     var currentVoiceId: Int = 1
     var currentSpeedMultiplier: Float = 1.0f
