@@ -1045,3 +1045,4 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
             voiceAgent.setVoicePreset(id)
         } catch (e: Exception) { }
     }
+}
