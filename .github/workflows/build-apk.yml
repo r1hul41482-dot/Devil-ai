@@ -9,29 +9,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Find project root
-        run: |
-          ls -l
-          echo "---"
-          find . -name "gradlew" | head -5
-          echo "---"
-          ls -l android/gradlew ./gradlew 2>&1 || true
       - name: Restore keystore
-        run: |
-          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > app/ruqaiya.keystore || echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > android/app/ruqaiya.keystore
-          ls -l app/ruqaiya.keystore android/app/ruqaiya.keystore 2>&1 || true
+        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > app/ruqaiya.keystore
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
       - name: Build Release APK
-        run: |
-          if [ -f ./gradlew ]; then
-            chmod +x gradlew && ./gradlew assembleRelease
-          elif [ -f android/gradlew ]; then
-            cd android && chmod +x gradlew && ./gradlew assembleRelease
-          else
-            echo "gradlew kothao nai!" && exit 1
-          fi
+        run: gradle assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: Ruqaiya-5.8
-          path: |
-            app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/release/*.apk
