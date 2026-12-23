@@ -1036,16 +1036,5 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
         try { appContext.getSharedPreferences("ruqaiya_theme", android.content.Context.MODE_PRIVATE).edit().putString("ruqaiya_voice", style).apply() } catch (e: Exception) { }
         // Asol VoiceAgent er preset bodlao - na hole voice bodlabe na
         try {
-            val id = when {
-                style.contains("Soft", true) -> "soft_girl"
-                style.contains("Sweet", true) -> "sweet_girl"
-                style.contains("Bold", true) -> "bold_girl"
-                style.contains("System", true) -> "system_female"
-                else -> "real_girl"
-            }
-            voiceAgent.setVoicePreset(id)
-        } catch (e: Exception) { try { voiceAgent.setVoicePreset("real_girl") } catch (e2: Exception) { } }
-    }
-
-    suspend fun testVoice(style: String) { try { announce("Hello Boss, ami Ruqaiya, amar voice ta kemon lagche?") } catch (e: Exception) { } }
+            val id = when { style.contains("Soft", true) -> 1; style.contains("Sweet", true) -> 2; style.contains("Bold", true) -> 3; style.contains("System", true) -> 4; else -> 0 } catch (e: Exception) { } }
 }

@@ -97,9 +97,12 @@ class VoiceAgent(private val context: Context) {
     private val _voiceLevel = MutableStateFlow(0f)
     val voiceLevel: StateFlow<Float> = _voiceLevel
 
-    fun setVoicePreset(id: String) {
-        val idx = TEN_VOICE_PRESETS.indexOfFirst { it.id == id }
-        if (idx >= 0) { currentVoiceId = idx; try { applyVoicePreset() } catch (e: Exception) { } }
+    
+    fun setVoicePreset(index: Int) { if (index in TEN_VOICE_PRESETS.indices) { currentVoiceId = index } }
+    fun setVoicePresetByName(name: String) {
+        // name theke index ber koro - id Int holeo, name diye match koro
+        val idx = TEN_VOICE_PRESETS.indexOfFirst { it.toString().contains(name, ignoreCase = true) }
+        if (idx >= 0) currentVoiceId = idx
     }
     var currentVoiceId: Int = 1
     var currentSpeedMultiplier: Float = 1.0f
