@@ -26,7 +26,15 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 
 @Composable
-fun PermissionsSettingsScreen(onBack: () -> Unit = {}) {
+fun PermissionsSettingsScreen(onBack: () -> Unit = {
+            item {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (hasAccessibility) Color(0xFF00E676).copy(0.2f) else Color(0xFFFF5252).copy(0.2f)).clickable {
+                    ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (hasAccessibility) "♿ Accessibility - ON ✅" else "♿ Accessibility - OFF ❌ Tap kore ON koro", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+}) {
     val ctx = LocalContext.current
     var refresh by remember { mutableStateOf(0) }
     val micPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
@@ -36,6 +44,12 @@ fun PermissionsSettingsScreen(onBack: () -> Unit = {}) {
     val hasMic = remember(refresh) { ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED }
     val hasNotif = remember(refresh) { ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED }
     val hasOverlay = remember(refresh) { Settings.canDrawOverlays(ctx) }
+    val hasAccessibility = remember(refresh) {
+        try {
+            val enabled = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
+            enabled.contains("com.devil.ruqaiya/.service.RuqaiyaAccessibilityService") || enabled.contains("com.devil.ruqaiya/com.devil.ruqaiya.service.RuqaiyaAccessibilityService")
+        } catch (e: Exception) { false }
+    }
     val hasUsage = remember(refresh) { try { val appOps = ctx.getSystemService(android.content.Context.APP_OPS_SERVICE) as android.app.AppOpsManager; appOps.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), ctx.packageName) == android.app.AppOpsManager.MODE_ALLOWED } catch (e: Exception) { false } }
 
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF070B1E), Color(0xFF1A0B2E))))) {
