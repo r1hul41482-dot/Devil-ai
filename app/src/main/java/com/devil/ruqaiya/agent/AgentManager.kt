@@ -1034,7 +1034,14 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
     suspend fun setVoiceStyle(style: String) {
         try { dataStore.saveVoiceStyle(style) } catch (e: Exception) { }
         try { appContext.getSharedPreferences("ruqaiya_theme", android.content.Context.MODE_PRIVATE).edit().putString("ruqaiya_voice", style).apply() } catch (e: Exception) { }
-        // Asol VoiceAgent er preset bodlao - na hole voice bodlabe na
         try {
-            val id = when { style.contains("Soft", true) -> 7; style.contains("Sweet", true) -> 9; style.contains("Bold", true) -> 2; style.contains("System", true) -> 10; else -> 1 } catch (e: Exception) { } }
-}
+            val id = when {
+                style.contains("Soft", true) -> 7
+                style.contains("Sweet", true) -> 9
+                style.contains("Bold", true) -> 2
+                style.contains("System", true) -> 10
+                else -> 1
+            }
+            voiceAgent.setVoicePreset(id)
+        } catch (e: Exception) { }
+    }
