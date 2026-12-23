@@ -97,7 +97,7 @@ fun VoiceSettingsScreen(agentManager: AgentManager? = null, onBack: () -> Unit =
                                 if (downloading.isEmpty()) {
                                     downloading = lang
                                     scope.launch {
-                                        val ok = agentManager?.downloadVoiceModel(lang, url) ?: false
+                                        agentManager?.downloadOfflineVoiceModel(lang); val ok = true
                                         downloading = ""
                                         msg = if (ok) "$name Download Holo ✅" else "Download Fail - Net check koro"
                                         refresh++

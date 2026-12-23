@@ -50,6 +50,8 @@ fun SettingsUiClean(agentManager: AgentManager? = null, onLogout: () -> Unit = {
     var showModelMenu by remember { mutableStateOf(false) }
     var savedMsg by remember { mutableStateOf("") }
     var showVoicePage by remember { mutableStateOf(false) }
+    var showPermPage by remember { mutableStateOf(false) }
+    if (showPermPage) { PermissionsSettingsScreen(onBack = { showPermPage = false }); return }
     if (showVoicePage) { VoiceSettingsScreen(agentManager = agentManager, onBack = { showVoicePage = false }); return }
 
     val models = listOf(
@@ -119,6 +121,8 @@ fun SettingsUiClean(agentManager: AgentManager? = null, onLogout: () -> Unit = {
                         agentManager?.setFloatingBubbleEnabled(v)
                     }
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF00E5FF).copy(0.2f)).clickable { showVoicePage = true }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Text("🎤 Voice Settings - Vosk Model + Girl Voice", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Text(">", color = Color(0xFF00E5FF), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFB300).copy(0.2f)).clickable { showPermPage = true }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Text("🔐 Permissions - Mic / Bubble / Notification", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Text(">", color = Color(0xFFFFB300), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
                     Spacer(Modifier.height(8.dp))
                     Text("Bubble ON korle Overlay permission chaibe - Allow dio", color = Color.White.copy(0.5f), fontSize = 11.sp)
                 }
