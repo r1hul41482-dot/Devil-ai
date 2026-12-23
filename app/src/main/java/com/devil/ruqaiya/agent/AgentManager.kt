@@ -1022,4 +1022,17 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
         voiceAgent.release()
         super.onCleared()
     }
+
+    fun isVoiceModelReady(langTag: String): Boolean {
+        return try { voiceAgent.modelDownloader.isModelReady(langTag) } catch (e: Exception) { try { voiceAgent.modelDownloader.isAnyModelReady() } catch (e2: Exception) { false } }
+    }
+
+    suspend fun downloadVoiceModel(langTag: String, url: String): Boolean {
+        return try { voiceAgent.modelDownloader.downloadAndExtractZipModel(langTag, url) } catch (e: Exception) { false }
+    }
+
+    suspend fun setVoiceStyle(style: String) {
+        try { dataStore.saveVoiceStyle(style) } catch (e: Exception) { }
+        try { appContext.getSharedPreferences("ruqaiya_theme", android.content.Context.MODE_PRIVATE).edit().putString("ruqaiya_voice", style).apply() } catch (e: Exception) { }
+    }
 }
