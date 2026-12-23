@@ -97,6 +97,10 @@ class VoiceAgent(private val context: Context) {
     private val _voiceLevel = MutableStateFlow(0f)
     val voiceLevel: StateFlow<Float> = _voiceLevel
 
+    fun setVoicePreset(id: String) {
+        val idx = TEN_VOICE_PRESETS.indexOfFirst { it.id == id }
+        if (idx >= 0) { currentVoiceId = idx; try { applyVoicePreset() } catch (e: Exception) { } }
+    }
     var currentVoiceId: Int = 1
     var currentSpeedMultiplier: Float = 1.0f
     var currentLanguage: String = "Auto"

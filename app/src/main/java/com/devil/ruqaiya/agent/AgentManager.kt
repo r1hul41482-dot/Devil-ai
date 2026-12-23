@@ -1044,7 +1044,7 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
                 else -> "real_girl"
             }
             voiceAgent.setVoicePreset(id)
-        } catch (e: Exception) { try { voiceAgent.currentVoiceId = "real_girl" } catch (e2: Exception) { } }
+        } catch (e: Exception) { try { voiceAgent.setVoicePreset("real_girl") } catch (e2: Exception) { } }
     }
 
     suspend fun testVoice(style: String) { try { announce("Hello Boss, ami Ruqaiya, amar voice ta kemon lagche?") } catch (e: Exception) { } }
