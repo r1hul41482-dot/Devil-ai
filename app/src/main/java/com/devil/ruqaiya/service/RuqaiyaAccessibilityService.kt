@@ -295,6 +295,15 @@ class RuqaiyaAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        fun tap(x: Int, y: Int): Boolean { val path = android.graphics.Path().apply { moveTo(x.toFloat(), y.toFloat()) }; val g = android.accessibilityservice.GestureDescription.Builder().addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 100)).build(); return instance?.dispatchGesture(g, null, null) ?: false }
+        fun scrollDown(): Boolean { val n = instance?.rootInActiveWindow ?: return false; return n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }
+        fun scrollUp(): Boolean { val n = instance?.rootInActiveWindow ?: return false; return n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) }
+        fun typeText(txt: String): Boolean { val n = instance?.rootInActiveWindow?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT) ?: return false; val b = android.os.Bundle().apply { putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, txt) }; return n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT, b) }
+        fun pressBack() = instance?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+        fun pressHome() = instance?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
+        fun pressRecent() = instance?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS)
+        fun clickByText(txt: String): Boolean { val r = instance?.rootInActiveWindow ?: return false; val l = r.findAccessibilityNodeInfosByText(txt); for (n in l) { if (n.isClickable) { n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); return true } }; return false }
+
         @Volatile
         var instance: RuqaiyaAccessibilityService? = null
             private set
@@ -315,21 +324,4 @@ class RuqaiyaAccessibilityService : AccessibilityService() {
             context.startActivity(intent)
         }
     }
-
-    companion object {
-        var instance: RuqaiyaAccessibilityService? = null
-        fun tap(x: Int, y: Int): Boolean {
-            val path = android.graphics.Path().apply { moveTo(x.toFloat(), y.toFloat()) }
-            val g = android.accessibilityservice.GestureDescription.Builder().addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 100)).build()
-            return instance?.dispatchGesture(g, null, null) ?: false
-        }
-        fun scrollDown(): Boolean { val n = instance?.rootInActiveWindow ?: return false; return n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }
-        fun scrollUp(): Boolean { val n = instance?.rootInActiveWindow ?: return false; return n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) }
-        fun typeText(txt: String): Boolean { val n = instance?.rootInActiveWindow?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT) ?: return false; val b = android.os.Bundle().apply { putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, txt) }; return n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT, b) }
-        fun pressBack() = instance?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
-        fun pressHome() = instance?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
-        fun pressRecent() = instance?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS)
-        fun clickByText(txt: String): Boolean { val r = instance?.rootInActiveWindow ?: return false; val l = r.findAccessibilityNodeInfosByText(txt); for (n in l) { if (n.isClickable) { n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); return true } }; return false }
-    }
-    override fun onServiceConnected() { super.onServiceConnected(); instance = this }
 }
