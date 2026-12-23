@@ -27,12 +27,6 @@ import androidx.core.content.ContextCompat
 
 @Composable
 fun PermissionsSettingsScreen(onBack: () -> Unit = {
-            item {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (hasAccessibility) Color(0xFF00E676).copy(0.2f) else Color(0xFFFF5252).copy(0.2f)).clickable {
-                    ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (hasAccessibility) "♿ Accessibility - ON ✅" else "♿ Accessibility - OFF ❌ Tap kore ON koro", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
             }
 }) {
     val ctx = LocalContext.current
@@ -54,6 +48,11 @@ fun PermissionsSettingsScreen(onBack: () -> Unit = {
 
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF070B1E), Color(0xFF1A0B2E))))) {
         LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (hasAccessibility) Color(0xFF00E676).copy(0.2f) else Color(0xFFFF5252).copy(0.2f)).clickable { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (hasAccessibility) "Accessibility - ON" else "Accessibility - OFF - Tap kore ON koro", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(0.15f)).clickable { onBack() }.padding(horizontal = 14.dp, vertical = 10.dp)) { Text("← Back", color = Color.White, fontWeight = FontWeight.Bold) }
