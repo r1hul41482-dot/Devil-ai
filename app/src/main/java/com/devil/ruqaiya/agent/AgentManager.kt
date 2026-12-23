@@ -1024,7 +1024,7 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
     }
 
     fun isVoiceModelReady(langTag: String): Boolean {
-        return try { voiceAgent.modelDownloader.isModelReady(langTag) } catch (e: Exception) { try { voiceAgent.modelDownloader.isAnyModelReady() } catch (e2: Exception) { false } }
+        return try { voiceAgent.modelDownloader.isAnyModelReady() } catch (e: Exception) { try { voiceAgent.modelDownloader.isAnyModelReady() } catch (e2: Exception) { false } }
     }
 
     suspend fun downloadVoiceModel(langTag: String, url: String): Boolean {
@@ -1035,4 +1035,6 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
         try { dataStore.saveVoiceStyle(style) } catch (e: Exception) { }
         try { appContext.getSharedPreferences("ruqaiya_theme", android.content.Context.MODE_PRIVATE).edit().putString("ruqaiya_voice", style).apply() } catch (e: Exception) { }
     }
+
+    suspend fun testVoice(style: String) { try { announce("Hello Boss, ami Ruqaiya, amar voice ta kemon lagche?") } catch (e: Exception) { } }
 }
