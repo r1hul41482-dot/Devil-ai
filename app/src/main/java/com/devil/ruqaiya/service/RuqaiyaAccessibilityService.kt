@@ -294,6 +294,32 @@ class RuqaiyaAccessibilityService : AccessibilityService() {
         }
     }
 
+    fun lockScreen()=performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+    fun openNotifications()=performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+    fun openQuickSettings()=performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+    fun splitScreen()=performGlobalAction(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
+    fun takeScreenshot()=if(android.os.Build.VERSION.SDK_INT>=28)performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)else false
+    fun powerMenu()=performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)
+    fun swipe(h:Boolean,fwd:Boolean){
+        val dm=resources.displayMetrics
+        val cx=dm.widthPixels/2f
+        val cy=dm.heightPixels/2f
+        val p=Path()
+        if(h){p.moveTo(if(fwd)dm.widthPixels*0.8f else dm.widthPixels*0.2f,cy);p.lineTo(if(fwd)dm.widthPixels*0.2f else dm.widthPixels*0.8f,cy)}
+        else{p.moveTo(cx,if(fwd)dm.heightPixels*0.72f else dm.heightPixels*0.28f);p.lineTo(cx,if(fwd)dm.heightPixels*0.28f else dm.heightPixels*0.72f)}
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p,0L,280L)).build(),null,null)
+    }
+    fun tapCenter(long:Boolean=false){
+        val dm=resources.displayMetrics
+        val p=Path().apply{moveTo(dm.widthPixels/2f,dm.heightPixels/2f)}
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(p,0L,if(long)700L else 60L)).build(),null,null)
+    }
+    fun editAction(a:Int):Boolean{
+        val r=rootInActiveWindow?:return false
+        val n=r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?:findEditableSafeNode(r)?:return false
+        return n.performAction(a)
+    }
+
     companion object {
         fun tap(x: Int, y: Int): Boolean { val path = android.graphics.Path().apply { moveTo(x.toFloat(), y.toFloat()) }; val g = android.accessibilityservice.GestureDescription.Builder().addStroke(android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 100)).build(); return instance?.dispatchGesture(g, null, null) ?: false }
         fun scrollDown(): Boolean { val n = instance?.rootInActiveWindow ?: return false; return n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }

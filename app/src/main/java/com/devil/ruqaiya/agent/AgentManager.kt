@@ -453,6 +453,60 @@ class AgentManager(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
+            // FULL VOICE PHONE CONTROL 5.8
+            val svc=RuqaiyaAccessibilityService.instance
+            fun openSet(a:String){runCatching{appContext.startActivity(Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}}
+            fun openUrl(u:String){runCatching{appContext.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}}
+            fun media(c:Int){val am=appContext.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager;am.dispatchMediaKeyEvent(android.view.KeyEvent(0,c));am.dispatchMediaKeyEvent(android.view.KeyEvent(1,c))}
+            when{
+            lower.contains("recent")->{svc?.pressRecents();replyAndSpeak("Recent dekhailam Boss!","control");return@launch}
+            lower.contains("lock koro")->{svc?.lockScreen();replyAndSpeak("Lock korlam Boss!","control");return@launch}
+            lower.contains("screenshot")->{svc?.takeScreenshot();replyAndSpeak("Screenshot nilam Boss!","control");return@launch}
+            lower.contains("notification")->{svc?.openNotifications();replyAndSpeak("Notification khullam Boss!","control");return@launch}
+            lower.contains("quick setting")->{svc?.openQuickSettings();replyAndSpeak("Quick settings khullam Boss!","control");return@launch}
+            lower.contains("split")->{svc?.splitScreen();replyAndSpeak("Split korlam Boss!","control");return@launch}
+            lower.contains("power menu")||lower.contains("restart")->{svc?.powerMenu();replyAndSpeak("Power menu khullam Boss!","control");return@launch}
+            lower.contains("swipe left")||lower.contains("bame swipe")->{svc?.swipe(true,true);replyAndSpeak("Bame swipe Boss!","control");return@launch}
+            lower.contains("swipe right")||lower.contains("dane swipe")->{svc?.swipe(true,false);replyAndSpeak("Dane swipe Boss!","control");return@launch}
+            lower.contains("refresh")->{svc?.swipe(false,false);replyAndSpeak("Refresh korlam Boss!","control");return@launch}
+            lower.contains("long press")->{svc?.tapCenter(true);replyAndSpeak("Long press Boss!","control");return@launch}
+            lower.contains("copy koro")->{svc?.editAction(16384);replyAndSpeak("Copy try korlam Boss!","control");return@launch}
+            lower.contains("paste koro")->{svc?.editAction(32768);replyAndSpeak("Paste try korlam Boss!","control");return@launch}
+            lower.contains("like")||lower.contains("share")||lower.contains("follow")||lower.contains("subscribe")->{val w=listOf("like","share","follow","subscribe").first{lower.contains(it)};replyAndSpeak(if(svc?.tapText(w)==true)"$w tap korlam Boss!" else "$w pelam na Boss!","control");return@launch}
+            lower.contains("volume")->{val am=appContext.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager;val up=!lower.contains("kom");repeat(3){am.adjustStreamVolume(3,if(up)1 else -1,1)};replyAndSpeak("Volume ${if(up)"baralam" else "komalam"} Boss!","control");return@launch}
+            lower.contains("brightness")->{openSet(Settings.ACTION_DISPLAY_SETTINGS);replyAndSpeak("Brightness settings khullam Boss!","control");return@launch}
+            lower.contains("silent")||lower.contains("vibrate")->{val am=appContext.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager;am.ringerMode=if(lower.contains("vibrate"))1 else 0;replyAndSpeak("Mode change Boss!","control");return@launch}
+            lower.contains("sound on")||lower.contains("normal mode")->{val am=appContext.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager;am.ringerMode=2;replyAndSpeak("Sound on Boss!","control");return@launch}
+            lower.contains("wifi")->{openSet(Settings.ACTION_WIFI_SETTINGS);replyAndSpeak("WiFi settings khullam Boss!","control");return@launch}
+            lower.contains("bluetooth")->{openSet(Settings.ACTION_BLUETOOTH_SETTINGS);replyAndSpeak("Bluetooth khullam Boss!","control");return@launch}
+            lower.contains("hotspot")->{openSet(Settings.ACTION_WIRELESS_SETTINGS);replyAndSpeak("Hotspot settings khullam Boss!","control");return@launch}
+            lower.contains("airplane")->{openSet(Settings.ACTION_AIRPLANE_MODE_SETTINGS);replyAndSpeak("Airplane settings khullam Boss!","control");return@launch}
+            lower.contains("mobile data")->{openSet(Settings.ACTION_DATA_ROAMING_SETTINGS);replyAndSpeak("Data settings khullam Boss!","control");return@launch}
+            lower.contains("location")->{openSet(Settings.ACTION_LOCATION_SOURCE_SETTINGS);replyAndSpeak("Location khullam Boss!","control");return@launch}
+            lower.contains("battery")->{val bm=appContext.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager;replyAndSpeak("Battery "+bm.getIntProperty(4)+" percent Boss!","control");return@launch}
+            lower.contains("koyta baje")||lower.contains("time bolo")->{replyAndSpeak("Ekhon "+java.text.SimpleDateFormat("h:mm a",java.util.Locale.ENGLISH).format(java.util.Date())+" Boss!","control");return@launch}
+            lower.contains("next gan")||lower.contains("porer gan")->{media(87);replyAndSpeak("Next gaan Boss!","control");return@launch}
+            lower.contains("ager gan")->{media(88);replyAndSpeak("Ager gaan Boss!","control");return@launch}
+            lower.contains("pause")||lower.contains("gan bondho")->{media(127);replyAndSpeak("Pause Boss!","control");return@launch}
+            lower.contains("play koro")||lower.contains("abar chalao")->{media(126);replyAndSpeak("Chalalam Boss!","control");return@launch}
+            lower.contains("camera")||lower.contains("photo tolo")->{runCatching{appContext.startActivity(Intent(MediaStore.ACTION_IMAGE_CAPTURE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))};replyAndSpeak("Camera khullam Boss!","control");return@launch}
+            lower.contains("video tolo")->{runCatching{appContext.startActivity(Intent(MediaStore.ACTION_VIDEO_CAPTURE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))};replyAndSpeak("Video camera khullam Boss!","control");return@launch}
+            lower.contains("gallery")->{svc?.openAppByName("gallery");replyAndSpeak("Gallery khullam Boss!","control");return@launch}
+            lower.contains("maps")||lower.contains("rasta")->{openGoogleMapsRoute(text);replyAndSpeak("Maps khullam Boss!","control");return@launch}
+            lower.contains("google")&&lower.contains("search")->{openUrl("https://www.google.com/search?q="+Uri.encode(text));replyAndSpeak("Google search Boss!","control");return@launch}
+            lower.contains("play store")->{openUrl("market://search?q="+Uri.encode(text));replyAndSpeak("Play Store khullam Boss!","control");return@launch}
+            lower.contains("weather")||lower.contains("abohawa")->{refreshNewsAndWeather("");replyAndSpeak("Weather dekhchi Boss!","control");return@launch}
+            lower.contains("calculator")||lower.contains("hisab")->{svc?.openAppByName("calculator");replyAndSpeak("Calculator khullam Boss!","control");return@launch}
+            lower.contains("calendar")->{svc?.openAppByName("calendar");replyAndSpeak("Calendar khullam Boss!","control");return@launch}
+            lower.contains("note")->{svc?.openAppByName("notes");replyAndSpeak("Note khullam Boss!","control");return@launch}
+            lower.contains("gmail")||lower.contains("email")->{svc?.openAppByName("gmail");replyAndSpeak("Gmail khullam Boss!","control");return@launch}
+            lower.contains("sms")->{runCatching{appContext.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))};replyAndSpeak("SMS khullam Boss!","control");return@launch}
+            lower.contains("chrome")||lower.contains("browser")->{svc?.openAppByName("chrome");replyAndSpeak("Chrome khullam Boss!","control");return@launch}
+            lower.contains("timer")->{val m=Regex("(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull()?:5;scheduleAlarmInMinutes("Timer",m);replyAndSpeak("$m min timer Boss!","control");return@launch}
+            lower.contains("zoom")->{svc?.tapCenter();svc?.tapCenter();replyAndSpeak("Zoom try Boss!","control");return@launch}
+            lower.contains("otp")->{replyAndSpeak("OTP tumi bosao Boss, security!","control");return@launch}
+            }
+
             // Agent 30: Social "Insta kholo"
             if (lower.contains("insta")) {
                 launchPackageOrFallback("com.instagram.android", "Instagram")
