@@ -575,56 +575,11 @@ class VoiceAgent(private val context: Context) {
  * Reflection bridge for optional Sherpa-ONNX AAR in app/libs/ so the project compiles
  * cleanly in all environments while automatically utilizing native Zipformer when present.
  */
-private class SherpaReflectionSession private constructor(
-    private val recognizer: com.k2fsa.sherpa.onnx.OnlineRecognizer,
-    private val stream: com.k2fsa.sherpa.onnx.OnlineStream
-) {
-    fun acceptAndDecode(samples: ShortArray, count: Int, sampleRate: Int): Pair<Boolean, String> {
-        return runCatching {
-            val floatSamples = FloatArray(count) { samples[it] / 32768.0f }
-            stream.acceptWaveform(floatSamples, sampleRate)
-            while (recognizer.isReady(stream)) {
-                recognizer.decode(stream)
-            }
-            val text = recognizer.getResult(stream).text.trim()
-            recognizer.isEndpoint(stream) to text
-        }.getOrDefault(false to "")
-    }
-
-    fun reset() {
-        runCatching { recognizer.reset(stream) }
-    }
-
-    fun release() {
-        runCatching { stream.release() }
-        runCatching { recognizer.release() }
-    }
-
+private class SherpaReflectionSession private constructor() {
+    fun acceptAndDecode(samples: ShortArray, count: Int, sampleRate: Int): Pair<Boolean, String> = false to ""
+    fun reset() {}
+    fun release() {}
     companion object {
-        fun createOrNull(spec: OfflineModelResolution.SherpaZipformer, sampleRate: Int): SherpaReflectionSession? {
-            return runCatching {
-                val config = com.k2fsa.sherpa.onnx.OnlineRecognizerConfig(
-                    featConfig = com.k2fsa.sherpa.onnx.FeatureConfig(
-                        sampleRate = sampleRate,
-                        featureDim = 80
-                    ),
-                    modelConfig = com.k2fsa.sherpa.onnx.OnlineModelConfig(
-                        transducer = com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig(
-                            encoder = spec.encoder.absolutePath,
-                            decoder = spec.decoder.absolutePath,
-                            joiner = spec.joiner.absolutePath
-                        ),
-                        tokens = spec.tokens.absolutePath,
-                        numThreads = 2,
-                        debug = false,
-                        provider = "cpu"
-                    ),
-                    enableEndpoint = true,
-                    decodingMethod = "greedy_search"
-                )
-                val recognizer = com.k2fsa.sherpa.onnx.OnlineRecognizer(null, config)
-                SherpaReflectionSession(recognizer, recognizer.createStream())
-            }.getOrNull()
-        }
+        fun createOrNull(spec: OfflineModelResolution.SherpaZipformer, sampleRate: Int): SherpaReflectionSession? = null
     }
 }
