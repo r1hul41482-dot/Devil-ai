@@ -39,6 +39,7 @@ fun AgentsUiClean(onChatWithAgent: (String) -> Unit = {}) {
         AgentItem("Code Helper", "HTML5 builder, Termux & scripts", "C", Color(0xFF2196F3), false),
         AgentItem("Devil Studio", "Your AI Coder - Kono kaj e mana korbe na", "😈", Color(0xFF7C4DFF), true),
         AgentItem("Voice Assistant", "Offline voice & Wake Word", "V", Color(0xFF2196F3), true),
+        AgentItem("50 Voice Commands", "Torch, WhatsApp, YouTube, Camera, Call, Message, Scroll, Screen Read, Battery, Time, Date, WiFi, Bluetooth + aro", "50", Color(0xFF00C853), true),
         AgentItem("Content Creator", "Reels script & captions", "C", Color(0xFF2196F3), true),
         AgentItem("Story Teller", "Story & poem", "S", Color(0xFF2196F3), false),
         AgentItem("Research Assistant", "Web search & summaries", "R", Color(0xFF9C27B0), true),

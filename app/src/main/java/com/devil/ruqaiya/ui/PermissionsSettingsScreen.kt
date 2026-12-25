@@ -57,6 +57,7 @@ fun PermissionsSettingsScreen(onBack: () -> Unit = {}) {
             item {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(glass).padding(16.dp)) {
                     // Mic
+                    PermRow("♿ Accessibility - Ruqaiya", "Voice diye phone control er jonno MUST", android.provider.Settings.Secure.getString(ctx.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)?.contains(ctx.packageName)==true) { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     PermRow("🎤 Mic - RECORD_AUDIO", "Mic on korar jonno MUST", hasMic) { micPerm.launch(Manifest.permission.RECORD_AUDIO) }
                     PermRow("🔔 Notification", "Bubble + Wake Word er jonno", hasNotif) { notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }
                     PermRow("🫧 Floating Bubble - Overlay", "Screen er upor Bubble er jonno", hasOverlay) {
